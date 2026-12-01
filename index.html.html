@@ -1,0 +1,2711 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de Limites</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root { --bg: #f5f6f8; --card: #ffffff; --campo: #f5f6f8; --ink: #1a2233; --muted: #5b6577; --line: #d4dae4;
+  --pen: #1f4fd1; --sobre-pen: #ffffff; --ok: #17784a; --warn: #b0560c; --bad: #b3261e;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #10131a; --card: #171b24; --campo: #10131a; --ink: #e6e9f0; --muted: #9aa3b5;
+  --line: #2c3444; --pen: #7ea2ff; --sobre-pen: #10131a; --ok: #5fd197; --warn: #f0a25a; --bad: #ff8a80; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; padding: 24px 16px 48px; }
+.calc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+
+.calc { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
+.topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
+.calc h1 { margin: 0; font-size: 22px; font-weight: 500; }
+.status { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.status.pronto .dot { background: var(--ok); }
+.status.erro { color: var(--bad); }
+.status.erro .dot { background: var(--bad); }
+.tela { min-height: 96px; border: 1px solid var(--line); border-radius: 12px; background: var(--campo); padding: 14px 16px; display: flex; align-items: center; justify-content: center; overflow-x: auto; font-size: 1.3rem; }
+.tela .katex-display { margin: 0; }
+.tela.erro { font-size: 14px; color: var(--bad); }
+.tela .cru { font-family: var(--mono); font-size: 1rem; overflow-wrap: anywhere; }
+form { display: grid; gap: 10px; }
+.campos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+@media (max-width: 480px) { .campos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .campos .campo:first-child { grid-column: 1 / -1; } }
+.campo { display: grid; gap: 4px; min-width: 0; }
+.campo label { font-size: 13px; color: var(--muted); }
+.calc input[type="text"], .calc select { font: 1.05rem var(--mono); color: var(--ink); background: var(--campo); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; height: auto; box-sizing: border-box; }
+.calc select { font-family: inherit; font-size: 0.95rem; }
+.calc input.ativo { border-color: var(--pen); box-shadow: 0 0 0 1px var(--pen); }
+.calc input:focus-visible, .calc select:focus-visible, .calc button:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.teclado { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.tecla { height: 46px; padding: 0; font-family: inherit; font-weight: 500; font-size: 1.05rem; line-height: 1; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.tecla:hover { border-color: var(--pen); }
+.tecla:active { transform: scale(0.97); }
+.tecla.num { background: var(--campo); font-size: 1.15rem; }
+.tecla.fn { color: var(--pen); }
+.tecla.op { font-size: 1.25rem; }
+.tecla.apaga { color: var(--bad); }
+.tecla sup { font-size: 0.65em; margin-left: 1px; }
+.tecla .fr { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.8em; line-height: 1.1; }
+.tecla .fr span, .tecla .fr i { padding: 0 4px; }
+.tecla .fr i { font-style: normal; border-top: 1.5px solid currentColor; padding-top: 1px; }
+.tecla .rz { border-top: 1.5px solid currentColor; padding: 1px 2px 0; }
+#calc { grid-column: span 2; background: var(--pen); color: var(--sobre-pen); border-color: var(--pen); font-size: 1rem; }
+#calc:disabled { opacity: 0.45; cursor: progress; }
+.dica { margin: 0; color: var(--muted); font-size: 13px; }
+#result { display: grid; gap: 10px; }
+.final { margin: 0; font-size: 1.4rem; font-weight: 500; overflow-wrap: anywhere; }
+.final b { color: var(--pen); font-weight: 500; }
+.passos { border: 1px solid var(--line); border-radius: 8px; background: var(--campo); padding: 12px 14px; display: grid; gap: 2px; }
+.passos div { font: 0.88rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.passos .forte { color: var(--pen); font-weight: 500; }
+.lados { margin: 0; color: var(--muted); font-size: 0.92rem; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="calc">
+  <div class="topo">
+    <h1>Calculadora de limites</h1>
+    <span class="status" id="status"><span class="dot"></span><span id="status-text">Carregando o Python…</span></span>
+  </div>
+  <div class="tela" id="tela" aria-live="polite"></div>
+  <form id="form" autocomplete="off">
+    <div class="campos">
+      <div class="campo"><label for="fx">f(x)</label><input type="text" id="fx" class="ativo" spellcheck="false" value="(x^3-x^2+2x-8)/(x-2)"></div>
+      <div class="campo"><label for="tend">x tende a</label><input type="text" id="tend" spellcheck="false" value="2"></div>
+      <div class="campo"><label for="lado">Lado</label><select id="lado"><option value="">Os dois</option><option value="+">Direita (+)</option><option value="-">Esquerda (−)</option></select></div>
+    </div>
+    <div class="teclado" id="teclado">
+      <button type="button" class="tecla fn" data-k="x">x</button>
+      <button type="button" class="tecla fn" data-k="^2" aria-label="ao quadrado">x<sup>2</sup></button>
+      <button type="button" class="tecla fn" data-k="^" aria-label="potência">x<sup>n</sup></button>
+      <button type="button" class="tecla fn" data-k="raiz" aria-label="raiz quadrada">√<span class="rz">x</span></button>
+      <button type="button" class="tecla fn" data-k="frac" aria-label="fração"><span class="fr"><span>a</span><i>b</i></span></button>
+      <button type="button" class="tecla fn" data-k="abs" aria-label="módulo">|x|</button>
+      <button type="button" class="tecla fn" data-k="sen">sen</button>
+      <button type="button" class="tecla fn" data-k="cos">cos</button>
+      <button type="button" class="tecla fn" data-k="tg">tg</button>
+      <button type="button" class="tecla fn" data-k="ln">ln</button>
+      <button type="button" class="tecla fn" data-k="exp" aria-label="e elevado a">e<sup>x</sup></button>
+      <button type="button" class="tecla fn" data-k="pi">π</button>
+      <button type="button" class="tecla num" data-k="7">7</button>
+      <button type="button" class="tecla num" data-k="8">8</button>
+      <button type="button" class="tecla num" data-k="9">9</button>
+      <button type="button" class="tecla op" data-k="(">(</button>
+      <button type="button" class="tecla op" data-k=")">)</button>
+      <button type="button" class="tecla apaga" data-k="back" aria-label="apagar">⌫</button>
+      <button type="button" class="tecla num" data-k="4">4</button>
+      <button type="button" class="tecla num" data-k="5">5</button>
+      <button type="button" class="tecla num" data-k="6">6</button>
+      <button type="button" class="tecla op" data-k="*" aria-label="vezes">×</button>
+      <button type="button" class="tecla op" data-k="/" aria-label="dividir">÷</button>
+      <button type="button" class="tecla apaga" data-k="limpa" aria-label="limpar campo">C</button>
+      <button type="button" class="tecla num" data-k="1">1</button>
+      <button type="button" class="tecla num" data-k="2">2</button>
+      <button type="button" class="tecla num" data-k="3">3</button>
+      <button type="button" class="tecla op" data-k="+">+</button>
+      <button type="button" class="tecla op" data-k="-" aria-label="menos">−</button>
+      <button type="button" class="tecla fn" data-k="oo" aria-label="infinito">∞</button>
+      <button type="button" class="tecla num" data-k="0">0</button>
+      <button type="button" class="tecla num" data-k=".">,</button>
+      <button type="button" class="tecla" data-k="esq" aria-label="cursor para a esquerda">←</button>
+      <button type="button" class="tecla" data-k="dir" aria-label="cursor para a direita">→</button>
+      <button type="submit" class="tecla" id="calc" disabled>Calcular</button>
+    </div>
+    <p class="dica">Os botões escrevem no campo marcado em azul. Toque em "x tende a" para escrever lá.</p>
+  </form>
+  <div id="result" aria-live="polite"></div>
+</div>
+<script type="text/plain" id="py-code">"""
+Calculadora de Limites - Cálculo I
+Feita só com o que já vem no Python (nenhuma biblioteca para instalar).
+
+Como funciona:
+  0. Mostra o PASSO A PASSO como no caderno: substitui, vê se deu 0/0, fatora
+     (Bhaskara ou "tira e soma" para criar o (x - a)), multiplica pelo conjugado,
+     usa os limites fundamentais na trigonometria e divide pelo maior expoente no infinito.
+  1. Lê a função digitada (ex.: (x-raiz(2x+3))/(x-3)) e transforma em conta do Python.
+  2. Tenta substituir o x direto (Passo 1 do caderno) e vê se dá número, 0/0 ou número/0.
+  3. Calcula os limites laterais chegando cada vez mais perto do ponto
+     (x = a - 10^-20, a - 10^-40, a - 10^-60 ... e o mesmo pela direita),
+     com 1000 casas de precisão para não perder conta.
+  4. Se os valores param num número, esse é o limite. Se crescem sem parar, é +∞ ou -∞.
+  5. Reconhece a resposta exata: fração (2/3) ou raiz (√13/5).
+"""
+
+import re
+import sys
+from decimal import Decimal, getcontext, localcontext, InvalidOperation, DivisionByZero, Overflow
+from fractions import Fraction
+from math import gcd, isqrt
+
+getcontext().prec = 1000
+D = Decimal
+
+
+# ---------------------------------------------------------------------------
+# Funções matemáticas com alta precisão (o math do Python só tem 16 casas)
+# ---------------------------------------------------------------------------
+
+def _calcular_pi():
+    """π pela fórmula de Machin: π = 16·arctg(1/5) − 4·arctg(1/239)."""
+    def arctg_inverso(n):
+        n = D(n)
+        termo = D(1) / n
+        total, k, sinal = termo, 1, 1
+        limite = D(10) ** (-(getcontext().prec + 5))
+        while abs(termo) > limite:
+            termo /= n * n
+            k += 2
+            sinal = -sinal
+            total += sinal * termo / k
+        return total
+    return 16 * arctg_inverso(5) - 4 * arctg_inverso(239)
+
+
+PI = _calcular_pi()
+
+
+def raiz(v):
+    v = D(v)
+    if v < 0:
+        raise InvalidOperation('raiz de número negativo')
+    return v.sqrt()
+
+
+def raiz_cubica(v):
+    v = D(v)
+    if v == 0:
+        return D(0)
+    r = abs(v) ** (D(1) / 3)
+    return r if v > 0 else -r
+
+
+def sen(v):
+    v = D(v) % (2 * PI)
+    if v == 0:
+        return D(0)
+    termo, total, n = v, v, 1
+    limite = D(10) ** (-(getcontext().prec + 5))
+    while abs(termo) > limite:
+        termo *= -v * v / ((n + 1) * (n + 2))
+        total += termo
+        n += 2
+    return total
+
+
+def cos(v):
+    v = D(v) % (2 * PI)
+    termo, total, n = D(1), D(1), 0
+    limite = D(10) ** (-(getcontext().prec + 5))
+    while abs(termo) > limite:
+        termo *= -v * v / ((n + 1) * (n + 2))
+        total += termo
+        n += 2
+    return total
+
+
+def tg(v):
+    return sen(v) / cos(v)
+
+
+def cotg(v):
+    return cos(v) / sen(v)
+
+
+def sec(v):
+    return 1 / cos(v)
+
+
+def cossec(v):
+    return 1 / sen(v)
+
+
+def ln(v):
+    v = D(v)
+    if v <= 0:
+        raise InvalidOperation('ln de número que não é positivo')
+    return v.ln()
+
+
+def exp(v):
+    return D(v).exp()
+
+
+def modulo(v):
+    return abs(D(v))
+
+
+NOMES_PERMITIDOS = {
+    'raiz': raiz, 'sqrt': raiz, 'cbrt': raiz_cubica,
+    'sen': sen, 'sin': sen, 'cos': cos, 'tg': tg, 'tan': tg,
+    'cotg': cotg, 'cot': cotg, 'sec': sec, 'cossec': cossec, 'csc': cossec,
+    'ln': ln, 'log': ln, 'exp': exp, 'abs': modulo,
+    'pi': PI, 'e': D(1).exp(), 'D': D,
+}
+
+
+# ---------------------------------------------------------------------------
+# Leitura do que o usuário digita
+# ---------------------------------------------------------------------------
+
+def preparar_texto(texto):
+    """Troca símbolos e o |x| para o formato que o programa entende."""
+    t = texto.strip()
+    for velho, novo in [('−', '-'), ('·', '*'), ('×', '*'), ('÷', '/'), ('²', '^2'),
+                        ('³', '^3'), ('∞', 'oo'), ('π', 'pi'), (',', '.')]:
+        t = t.replace(velho, novo)
+    t = re.sub(r'√\s*([A-Za-z0-9.]+)', r'raiz(\1)', t)
+    t = t.replace('√', 'raiz')
+    # |x - 1|  ->  abs(x - 1)
+    partes, aberto = [], False
+    for ch in t:
+        if ch == '|':
+            partes.append(')' if aberto else 'abs(')
+            aberto = not aberto
+        else:
+            partes.append(ch)
+    return ''.join(partes)
+
+
+def transformar(texto):
+    """Devolve (conta no formato do Python, texto de como o programa entendeu)."""
+    t = preparar_texto(texto)
+    if not t:
+        raise ValueError('Digite a função.')
+    if t.count('(') != t.count(')'):
+        raise ValueError('Os parênteses não fecham: tem %d "(" e %d ")".' % (t.count('('), t.count(')')))
+    if re.search(r'\^\s*($|[+*/)])', t):
+        raise ValueError('Tem um ^ sem o expoente depois.')
+
+    # Confere se só tem nomes conhecidos
+    for nome in re.findall(r'[A-Za-z_]+', t):
+        if nome != 'x' and nome not in NOMES_PERMITIDOS:
+            raise ValueError('Não conheço "%s". Use x, raiz, cbrt, sen, cos, tg, cotg, sec, ln, exp, abs, pi ou e.' % nome)
+
+    # Multiplicação escondida: 2x -> 2*x,  3(x+1) -> 3*(x+1),  )( -> )*(,  x( -> x*(
+    t = re.sub(r'(\d)\s*(?=[A-Za-z(])', r'\1*', t)
+    t = re.sub(r'\)\s*(?=[A-Za-z0-9(])', ')*', t)
+    t = re.sub(r'(?<![A-Za-z])x\s*(?=[A-Za-z0-9(])', 'x*', t)
+    t = re.sub(r'(?<![A-Za-z])(pi|e)(?![A-Za-z])\s*(?=[A-Za-z0-9(])', r'\1*', t)
+
+    entendido = t.replace('**', '^')
+    return t.replace('^', '**'), entendido
+
+
+def ler_funcao(texto):
+    """Devolve (função do Python, texto de como o programa entendeu)."""
+    t, entendido = transformar(texto)
+    t = re.sub(r'(\d+\.?\d*)', r'D("\1")', t)
+
+    try:
+        codigo = compile(t, '<funcao>', 'eval')
+    except SyntaxError:
+        raise ValueError('Não consegui ler a função. Confira os parênteses e os sinais.')
+
+    def f(x):
+        return eval(codigo, {'__builtins__': {}}, dict(NOMES_PERMITIDOS, x=D(x)))
+
+    return f, entendido
+
+
+def ler_tendencia(texto):
+    """Devolve (ponto, lado). Ponto pode ser 'oo' ou '-oo'. Lado: '+', '-' ou None."""
+    t = preparar_texto(texto).replace(' ', '').lower()
+    t = t.replace('infinito', 'oo')
+    if t in ('oo', '+oo'):
+        return 'oo', None
+    if t == '-oo':
+        return '-oo', None
+    lado = None
+    if len(t) > 1 and t[-1] in '+-':
+        lado, t = t[-1], t[:-1]
+    try:
+        f, _ = ler_funcao(t)
+        return f(0), lado
+    except Exception:
+        raise ValueError('A tendência precisa ser um número (2, -1, 1/2), oo ou -oo.')
+
+
+# ---------------------------------------------------------------------------
+# Cálculo do limite
+# ---------------------------------------------------------------------------
+
+def avaliar(f, x):
+    """Calcula f(x). Devolve None se o x não estiver no domínio."""
+    try:
+        # Número grande demais (ex.: e^(10^30)) vira Infinity em vez de dar erro
+        with localcontext() as ctx:
+            ctx.traps[Overflow] = False
+            v = f(x)
+        if v.is_nan():
+            return None
+        return v
+    except (InvalidOperation, DivisionByZero, ZeroDivisionError, ValueError, OverflowError, Overflow):
+        return None
+
+
+def tendencia_dos_valores(valores):
+    """Olha a sequência de valores chegando no ponto e diz para onde ela vai."""
+    if any(v is None for v in valores):
+        return ('fora', None)
+    v1, v2, v3 = valores[-3:]
+    if v3.is_infinite():
+        if v2.is_infinite() and v2 == v3:
+            return ('infinito', D(1) if v3 > 0 else D(-1))
+        if not v2.is_infinite() and (v2 > 0) == (v3 > 0) and abs(v2) > 10:
+            return ('infinito', D(1) if v3 > 0 else D(-1))
+        return ('oscila', None)
+    if v1.is_infinite() or v2.is_infinite():
+        return ('oscila', None)
+    d2, d3 = abs(v2 - v1), abs(v3 - v2)
+    # Parou num número: a diferença entre os últimos valores é minúscula,
+    # ou vai diminuindo muito rápido (caso da raiz, que chega mais devagar)
+    if d3 <= D('1e-25') * max(D(1), abs(v3)) or (d3 < D('1e-15') and d3 < d2 * D('1e-3')):
+        return ('numero', v3)
+    mesmo_sinal = (v1 > 0 and v2 > 0 and v3 > 0) or (v1 < 0 and v2 < 0 and v3 < 0)
+    if mesmo_sinal and abs(v3) > abs(v2) * D('1.2') and abs(v2) > abs(v1) and abs(v3) > 10:
+        return ('infinito', D(1) if v3 > 0 else D(-1))
+    return ('oscila', None)
+
+
+def lateral(f, a, lado):
+    """Limite lateral: chega no ponto a pela esquerda ('-') ou pela direita ('+')."""
+    passos = [D('1e-30'), D('1e-60'), D('1e-90'), D('1e-120')]
+    sinal = -1 if lado == '-' else 1
+    return tendencia_dos_valores([avaliar(f, a + sinal * h) for h in passos])
+
+
+def no_infinito(f, sinal):
+    pontos = [D('1e30'), D('1e60'), D('1e90'), D('1e120')]
+    r = tendencia_dos_valores([avaliar(f, sinal * p) for p in pontos])
+    if r[0] == 'fora':
+        # Ex.: e^x - e^(2x) estoura com x enorme; tenta com x menores
+        menores = [D('1e2'), D('1e3'), D('1e4'), D('1e5')]
+        r2 = tendencia_dos_valores([avaliar(f, sinal * p) for p in menores])
+        if r2[0] != 'fora':
+            return r2
+    return r
+
+
+def tipo_do_caso(f, a):
+    """Passo 1 do caderno: substitui o x e vê o que acontece."""
+    try:
+        if not f(a).is_finite():
+            return 'Número dividido por zero'
+        return 'Substituição direta'
+    except InvalidOperation as erro:
+        if 'DivisionUndefined' in repr(erro) or 'division_undefined' in str(erro).lower():
+            return 'Indeterminação 0/0'
+        return 'Fora do domínio'
+    except (DivisionByZero, ZeroDivisionError):
+        return 'Número dividido por zero'
+    except Exception:
+        return ''
+
+
+# ---------------------------------------------------------------------------
+# Escrever a resposta exata (fração ou raiz)
+# ---------------------------------------------------------------------------
+
+def _fracao_exata(v):
+    fr = Fraction(str(v)).limit_denominator(10**7)
+    if fr.denominator > 10**6 or abs(fr.numerator) > 10**12:
+        return None
+    if abs(D(fr.numerator) / D(fr.denominator) - v) <= D('1e-20') * max(D(1), abs(v)):
+        return fr
+    return None
+
+
+def _texto_fracao(fr):
+    return str(fr.numerator) if fr.denominator == 1 else '%d/%d' % (fr.numerator, fr.denominator)
+
+
+def escrever(resultado):
+    tipo, v = resultado
+    if tipo == 'infinito':
+        return '+∞' if v > 0 else '-∞'
+    if tipo != 'numero':
+        return '∄'
+    if abs(v) < D('1e-25'):
+        return '0'
+    fr = _fracao_exata(v)
+    if fr is not None:
+        return _texto_fracao(fr)
+    # Tenta raiz: se v² é uma fração p/q, então v = ±√(p·q)/q
+    fr2 = _fracao_exata(v * v)
+    if fr2 is not None and fr2 > 0:
+        p, q = fr2.numerator, fr2.denominator
+        n = p * q
+        fora = 1
+        for k in range(isqrt(n), 1, -1):
+            if n % (k * k) == 0:
+                fora, n = k, n // (k * k)
+                break
+        comum = gcd(fora, q)
+        fora, q = fora // comum, q // comum
+        sinal = '-' if v < 0 else ''
+        if n == 1:
+            return sinal + _texto_fracao(Fraction(fora, q))
+        parte = ('' if fora == 1 else str(fora)) + '√%d' % n
+        return sinal + parte + ('' if q == 1 else '/%d' % q)
+    # Tenta múltiplos de e e de π (ex.: e, 2π, π/2)
+    for nome, const in (('e', NOMES_PERMITIDOS['e']), ('π', PI)):
+        frc = _fracao_exata(v / const)
+        if frc is not None and frc.denominator <= 12 and abs(frc.numerator) <= 100:
+            num, den = frc.numerator, frc.denominator
+            frente = '' if num == 1 else ('-' if num == -1 else str(num))
+            return frente + nome + ('' if den == 1 else '/%d' % den)
+    # Não reconheceu: mostra aproximado
+    if v > 0:
+        fre = _fracao_exata(v.ln())
+        if fre is not None and fre.denominator <= 4 and 1 < abs(fre.numerator) <= 20:
+            return 'e^' + (str(fre.numerator) if fre.denominator == 1 else '(%s)' % _texto_fracao(fre))
+    if abs(v) >= D('1e15') or abs(v) < D('1e-6'):
+        return '≈ ' + '{:.6E}'.format(v).replace('.', ',')
+    return '≈ ' + str(round(v, 10)).rstrip('0').rstrip('.').replace('.', ',')
+
+
+# ---------------------------------------------------------------------------
+# PASSO A PASSO (a conta "no caderno")
+#
+# Aqui o programa monta as contas como no quadro:
+#   - polinômios: substitui, vê 0/0, fatora (Bhaskara ou o truque de tirar e
+#     somar para criar o (x - a)), corta e substitui de novo;
+#   - raízes: multiplica pelo conjugado;
+#   - trigonometria: limites fundamentais (x -> 0) ou troca sen x por u;
+#   - infinito: divide pelo maior expoente.
+# Se o formato não for nenhum desses, mostra uma tabela chegando perto do ponto.
+# ---------------------------------------------------------------------------
+
+import ast
+
+F = Fraction
+
+
+class NaoSei(Exception):
+    """Formato que o passo a passo não sabe montar."""
+
+
+# ----------------------------- números --------------------------------------
+
+def num_txt(v):
+    """Fração em texto: 3, -3/2. Números gigantes viram potência (1011·2^2022)."""
+    v = F(v)
+    if v.denominator != 1:
+        return '%s/%s' % (num_txt(v.numerator), num_txt(v.denominator))
+    n = v.numerator
+    if abs(n) < 10**15:
+        return str(n)
+    sinal, m = ('-' if n < 0 else ''), abs(n)
+    for base in range(2, 13):
+        e, resto = 0, m
+        while resto % base == 0:
+            resto //= base
+            e += 1
+        if e >= 10 and resto < 10**6:
+            return sinal + ('' if resto == 1 else '%d·' % resto) + '%d^%d' % (base, e)
+    return sinal + '{:.6E}'.format(m)
+
+
+def entre_parenteses_se_negativo(v):
+    t = num_txt(v)
+    return '(%s)' % t if F(v) < 0 else t
+
+
+# ----------------------------- polinômios -----------------------------------
+
+class Poli:
+    """Polinômio com frações exatas. Ex.: {2: 3, 0: -1} é 3x^2 - 1."""
+
+    def __init__(self, c=None, var='x'):
+        self.c = {k: F(v) for k, v in (c or {}).items() if v != 0}
+        self.var = var
+
+    @classmethod
+    def cte(cls, v, var='x'):
+        return cls({0: F(v)}, var)
+
+    def grau(self):
+        return max(self.c) if self.c else -1
+
+    def __add__(self, o):
+        r = dict(self.c)
+        for k, v in o.c.items():
+            r[k] = r.get(k, 0) + v
+        return Poli(r, self.var)
+
+    def __neg__(self):
+        return Poli({k: -v for k, v in self.c.items()}, self.var)
+
+    def __sub__(self, o):
+        return self + (-o)
+
+    def __mul__(self, o):
+        r = {}
+        for k1, v1 in self.c.items():
+            for k2, v2 in o.c.items():
+                r[k1 + k2] = r.get(k1 + k2, 0) + v1 * v2
+        return Poli(r, self.var)
+
+    def __eq__(self, o):
+        return isinstance(o, Poli) and self.c == o.c
+
+    def __hash__(self):
+        return hash(tuple(sorted(self.c.items())))
+
+    def pot(self, n):
+        r = Poli.cte(1, self.var)
+        for _ in range(n):
+            r = r * self
+        return r
+
+    def valor(self, a):
+        return sum((v * F(a) ** k for k, v in self.c.items()), F(0))
+
+    def e_constante(self):
+        return self.grau() <= 0
+
+    def divide(self, a):
+        """P(x) = (x - a)·Q(x) + resto (divisão sintética, por baixo dos panos)."""
+        n = self.grau()
+        acc, q = F(0), []
+        for k in range(n, -1, -1):
+            acc = acc * a + self.c.get(k, 0)
+            q.append(acc)
+        resto = q.pop()
+        return Poli({n - 1 - i: v for i, v in enumerate(q)}, self.var), resto
+
+    def _termo(self, k, v, primeiro):
+        sinal = '-' if v < 0 else ('' if primeiro else '+')
+        av = abs(v)
+        if k == 0:
+            corpo = num_txt(av)
+        else:
+            x = self.var if k == 1 else '%s^%d' % (self.var, k)
+            if av == 1:
+                corpo = x
+            elif av.denominator == 1:
+                corpo = num_txt(av) + x
+            else:
+                corpo = '(%s)%s' % (num_txt(av), x)
+        if primeiro:
+            return sinal + corpo
+        return ' %s %s' % (sinal, corpo)
+
+    def texto(self, max_termos=7):
+        if not self.c:
+            return '0'
+        graus = sorted(self.c, reverse=True)
+        partes = [self._termo(k, self.c[k], i == 0) for i, k in enumerate(graus)]
+        if len(partes) > max_termos:
+            partes = partes[:3] + [' + …'] + partes[-2:]
+        return ''.join(partes)
+
+    def substituido(self, a_txt, max_termos=7):
+        """Texto do polinômio com o x trocado por um número."""
+        if not self.c:
+            return '0'
+        graus = sorted(self.c, reverse=True)
+        partes = []
+        for i, k in enumerate(graus):
+            v = self.c[k]
+            sinal = '-' if v < 0 else ('' if i == 0 else '+')
+            av = abs(v)
+            if k == 0:
+                corpo = num_txt(av)
+            else:
+                pot = a_txt if k == 1 else '%s^%d' % (a_txt, k)
+                corpo = pot if av == 1 else '%s·%s' % (num_txt(av), pot)
+            partes.append(sinal + corpo if i == 0 else ' %s %s' % (sinal, corpo))
+        if len(partes) > max_termos:
+            partes = partes[:3] + [' + …'] + partes[-2:]
+        return ''.join(partes)
+
+
+def fator_txt(a, var='x'):
+    a = F(a)
+    if a == 0:
+        return var
+    return '(%s %s %s)' % (var, '-' if a > 0 else '+', num_txt(abs(a)))
+
+
+def entre_parenteses(t):
+    t = t.strip()
+    if t.startswith('(') and t.endswith(')') and t.count('(') == 1:
+        return t
+    if re.fullmatch(r'-?[\w^.·/]+', t) and not re.search(r'[+\-].', t[1:]):
+        return t
+    return '(%s)' % t
+
+
+def soma_potencias_txt(k, a, var):
+    """x^(k-1) + a·x^(k-2) + ... + a^(k-1), resumido quando é grande."""
+    termos = []
+    for j in range(k):
+        g = k - 1 - j
+        coef = F(a) ** j
+        termos.append((g, coef))
+    p = Poli({}, var)
+    p.c = {}
+    partes = []
+    for i, (g, coef) in enumerate(termos):
+        partes.append(Poli({g: coef}, var).texto())
+    if len(partes) > 6:
+        partes = partes[:3] + ['…'] + partes[-2:]
+    texto = ' + '.join(partes).replace('+ -', '- ')
+    return texto
+
+
+def fatorar(P, a, var='x'):
+    """P(a) = 0. Devolve (Q, linhas) com P = (x - a)·Q, explicando como."""
+    Q, resto = P.divide(a)
+    if resto != 0:
+        raise NaoSei()
+    g = P.grau()
+    X = fator_txt(a, var)
+    linhas = []
+    if g >= 2 and a == 0:
+        linhas.append('= %s(%s)   (coloca o %s em evidência)' % (var, Q.texto(), var))
+        return Q, linhas
+    if g == 1:
+        c1 = P.c.get(1)
+        if c1 == 1:
+            linhas.append('= %s (já está pronto)' % X)
+        else:
+            linhas.append('= %s%s   (coloca o %s em evidência)' % (num_txt(c1) if c1 != -1 else '-', X, num_txt(c1)))
+    elif g == 2:
+        A, B, C = P.c.get(2, F(0)), P.c.get(1, F(0)), P.c.get(0, F(0))
+        outra = -B / A - a
+        frente = '' if A == 1 else ('-' if A == -1 else num_txt(A))
+        if B == 0 and C != 0:
+            linhas.append('diferença de quadrados:')
+        else:
+            delta = B * B - 4 * A * C
+            raiz_d = abs(A * (a - outra))
+            linhas.append('Bhaskara: a = %s, b = %s, c = %s' % (num_txt(A), num_txt(B), num_txt(C)))
+            linhas.append('Δ = b² - 4ac = %s² - 4·%s·%s = %s' % (entre_parenteses_se_negativo(B), entre_parenteses_se_negativo(A),
+                                                              entre_parenteses_se_negativo(C), num_txt(delta)))
+            linhas.append('%s = (-b ± √Δ)/2a = (%s ± %s)/%s  ->  %s1 = %s e %s2 = %s' % (
+                var, num_txt(-B), num_txt(raiz_d), num_txt(2 * A), var, num_txt(max(a, outra)), var, num_txt(min(a, outra))))
+            linhas.append('a(%s - %s1)(%s - %s2):' % (var, var, var, var))
+        linhas.append('= %s%s%s' % (frente, X, fator_txt(outra, var)))
+    else:
+        if a == 0:
+            linhas.append('= %s(%s)   (coloca o %s em evidência)' % (var, Q.texto(), var))
+            return Q, linhas
+        coefs = [(k, P.c[k]) for k in sorted(P.c, reverse=True) if k >= 1]
+        # 1) cria os (x^k - a^k): tira e soma para aparecer o (x - a)
+        pedacos = []
+        for i, (k, c) in enumerate(coefs):
+            dentro = '%s - %s' % (var if k == 1 else '%s^%d' % (var, k), num_txt(F(a) ** k)) if F(a) ** k > 0 else \
+                     '%s + %s' % (var if k == 1 else '%s^%d' % (var, k), num_txt(-(F(a) ** k)))
+            ac = abs(c)
+            frente = '' if ac == 1 else num_txt(ac)
+            sinal = ('-' if c < 0 else '') if i == 0 else (' - ' if c < 0 else ' + ')
+            pedacos.append('%s%s(%s)' % (sinal, frente, dentro))
+        if len(pedacos) > 6:
+            pedacos = pedacos[:3] + [' + …'] + pedacos[-2:]
+        linhas.append('Tira e soma para aparecer o %s em cada pedaço (cada um vira zero em %s = %s):' % (X, var, num_txt(a)))
+        linhas.append('= ' + ''.join(pedacos))
+        # 2) cada x^k - a^k = (x - a)(...)
+        mostrados = 0
+        for k, c in coefs:
+            if k >= 2 and mostrados < 3:
+                ak = F(a) ** k
+                xk = '%s^%d' % (var, k)
+                lado_esq = '%s - %s' % (xk, num_txt(ak)) if ak > 0 else '%s + %s' % (xk, num_txt(-ak))
+                linhas.append('   %s = %s(%s)' % (lado_esq, X, soma_potencias_txt(k, a, var)))
+                mostrados += 1
+        # 3) coloca o (x - a) em evidência
+        linhas.append('Coloca o %s em evidência e junta o que sobrou:' % X)
+        linhas.append('= %s(%s)' % (X, Q.texto()))
+    return Q, linhas
+
+
+# ------------------------- leitura da conta (AST) ----------------------------
+
+TRIG = {'sen': 'sen', 'sin': 'sen', 'cos': 'cos', 'tg': 'tg', 'tan': 'tg', 'cotg': 'cotg', 'cot': 'cotg'}
+
+
+def arvore(texto):
+    t, _ = transformar(texto)
+    try:
+        return ast.parse(t, mode='eval').body
+    except SyntaxError:
+        raise NaoSei()
+
+
+def numero_do_no(no):
+    if isinstance(no, ast.Constant) and isinstance(no.value, (int, float)):
+        return F(str(no.value))
+    if isinstance(no, ast.UnaryOp) and isinstance(no.op, ast.USub):
+        return -numero_do_no(no.operand)
+    if isinstance(no, ast.UnaryOp) and isinstance(no.op, ast.UAdd):
+        return numero_do_no(no.operand)
+    raise NaoSei()
+
+
+class FracPoli:
+    """Fração de polinômios n/d (sem simplificar)."""
+
+    def __init__(self, n, d=None):
+        self.n = n
+        self.d = d if d is not None else Poli.cte(1, n.var)
+
+    def __add__(self, o):
+        return FracPoli(self.n * o.d + o.n * self.d, self.d * o.d)
+
+    def __sub__(self, o):
+        return FracPoli(self.n * o.d - o.n * self.d, self.d * o.d)
+
+    def __mul__(self, o):
+        return FracPoli(self.n * o.n, self.d * o.d)
+
+    def __truediv__(self, o):
+        return FracPoli(self.n * o.d, self.d * o.n)
+
+    def pot(self, k):
+        if k >= 0:
+            return FracPoli(self.n.pot(k), self.d.pot(k))
+        return FracPoli(self.d.pot(-k), self.n.pot(-k))
+
+    def tem_fracao(self):
+        return not self.d.e_constante()
+
+
+def para_fracpoli(no, var='x', troca=None):
+    """Converte a conta em fração de polinômios (ou NaoSei).
+    troca: função que diz se um nó vira a variável (ex.: sen(x) -> u)."""
+    if troca and troca(no):
+        return FracPoli(Poli({1: 1}, var))
+    if isinstance(no, ast.Constant):
+        return FracPoli(Poli.cte(numero_do_no(no), var))
+    if isinstance(no, ast.Name):
+        if no.id == 'x' and not troca:
+            return FracPoli(Poli({1: 1}, var))
+        raise NaoSei()
+    if isinstance(no, ast.UnaryOp):
+        r = para_fracpoli(no.operand, var, troca)
+        return r if isinstance(no.op, ast.UAdd) else FracPoli(-r.n, r.d)
+    if isinstance(no, ast.BinOp):
+        if isinstance(no.op, ast.Pow):
+            k = numero_do_no(no.right)
+            if k.denominator != 1 or abs(k) > 5000:
+                raise NaoSei()
+            return para_fracpoli(no.left, var, troca).pot(int(k))
+        e, d = para_fracpoli(no.left, var, troca), para_fracpoli(no.right, var, troca)
+        if isinstance(no.op, ast.Add):
+            return e + d
+        if isinstance(no.op, ast.Sub):
+            return e - d
+        if isinstance(no.op, ast.Mult):
+            return e * d
+        if isinstance(no.op, ast.Div):
+            return e / d
+    raise NaoSei()
+
+
+def mostrar(no, troca=None):
+    """Escreve a conta de volta, bonita. troca: {id(nó): texto}."""
+    troca = troca or {}
+    if id(no) in troca:
+        return troca[id(no)]
+    if isinstance(no, ast.Constant):
+        return num_txt(F(str(no.value)))
+    if isinstance(no, ast.Name):
+        return {'pi': 'π'}.get(no.id, no.id)
+    if isinstance(no, ast.UnaryOp):
+        dentro = mostrar(no.operand, troca)
+        if isinstance(no.operand, ast.BinOp) and isinstance(no.operand.op, (ast.Add, ast.Sub)):
+            dentro = '(%s)' % dentro
+        return ('-' if isinstance(no.op, ast.USub) else '') + dentro
+    if isinstance(no, ast.Call):
+        nome = no.func.id if isinstance(no.func, ast.Name) else '?'
+        args = ', '.join(mostrar(a, troca) for a in no.args)
+        if nome in ('raiz', 'sqrt'):
+            return '√(%s)' % args
+        return '%s(%s)' % ({'sin': 'sen', 'tan': 'tg', 'cot': 'cotg'}.get(nome, nome), args)
+    if isinstance(no, ast.BinOp):
+        e, d = mostrar(no.left, troca), mostrar(no.right, troca)
+        soma = (ast.Add, ast.Sub)
+        if isinstance(no.op, ast.Add):
+            return '%s + %s' % (e, d if not d.startswith('-') else '(%s)' % d)
+        if isinstance(no.op, ast.Sub):
+            if isinstance(no.right, ast.BinOp) and isinstance(no.right.op, soma) and id(no.right) not in troca:
+                d = '(%s)' % d
+            return '%s - %s' % (e, d)
+        if isinstance(no.op, ast.Mult):
+            if isinstance(no.left, ast.BinOp) and isinstance(no.left.op, soma) and id(no.left) not in troca:
+                e = '(%s)' % e
+            if isinstance(no.right, ast.BinOp) and isinstance(no.right.op, soma) and id(no.right) not in troca:
+                d = '(%s)' % d
+            if isinstance(no.left, ast.Constant) and not d[:1].isdigit():
+                return e + d
+            return '%s·%s' % (e, d)
+        if isinstance(no.op, ast.Div):
+            if isinstance(no.left, ast.BinOp) and isinstance(no.left.op, soma) and id(no.left) not in troca:
+                e = '(%s)' % e
+            if isinstance(no.right, ast.BinOp) and id(no.right) not in troca:
+                d = '(%s)' % d
+            return '%s/%s' % (e, d)
+        if isinstance(no.op, ast.Pow):
+            if isinstance(no.left, (ast.BinOp, ast.UnaryOp)) and id(no.left) not in troca:
+                e = '(%s)' % e
+            if not isinstance(no.right, (ast.Constant, ast.Name)):
+                d = '(%s)' % d
+            return '%s^%s' % (e, d)
+    raise NaoSei()
+
+
+def separar_fracao(no):
+    if isinstance(no, ast.BinOp) and isinstance(no.op, ast.Div):
+        return no.left, no.right
+    return no, ast.Constant(1)
+
+
+def texto_do_ponto(a_exato, a_dec):
+    """Como escrever o ponto: 2, -1, 1/2, π/2..."""
+    if a_exato is not None:
+        return num_txt(a_exato)
+    r = Fraction(str(a_dec / PI)).limit_denominator(12)
+    if abs(D(r.numerator) / D(r.denominator) * PI - a_dec) < D('1e-50') and r != 0:
+        frente = '' if abs(r.numerator) == 1 else str(abs(r.numerator))
+        return ('-' if r < 0 else '') + frente + 'π' + ('' if r.denominator == 1 else '/%d' % r.denominator)
+    return escrever(('numero', a_dec))
+
+
+def ponto_exato(texto):
+    """Ponto como fração exata (None se tiver π, raiz...)."""
+    try:
+        r = para_fracpoli(arvore(texto))
+        if r.n.e_constante() and r.d.e_constante():
+            return r.n.valor(0) / r.d.valor(0)
+    except (NaoSei, ZeroDivisionError, ValueError):
+        pass
+    return None
+
+
+def substituir_txt(no, a_txt):
+    """A conta com o x trocado pelo número (para mostrar o Passo 1)."""
+    troca = {}
+    dentro_de_funcao = set()
+    for sub in ast.walk(no):
+        if isinstance(sub, ast.Call):
+            for arg in sub.args:
+                dentro_de_funcao.add(id(arg))
+    simples = not a_txt.startswith('-') and '/' not in a_txt
+    for sub in ast.walk(no):
+        if isinstance(sub, ast.Name) and sub.id == 'x':
+            troca[id(sub)] = a_txt if (simples or id(sub) in dentro_de_funcao) else '(%s)' % a_txt
+    return mostrar(no, troca)
+
+
+# -------------------------- 1) polinômios ------------------------------------
+
+def passos_polinomio(N, Dn, a, a_txt, var='x', prefixo=None):
+    """N/Dn com N(a) = Dn(a) = 0. Fatora, corta e substitui. Devolve (linhas, resultado)."""
+    linhas = list(prefixo or [])
+    X = fator_txt(a, var)
+    rodada = 0
+    while N.valor(a) == 0 and Dn.valor(a) == 0:
+        rodada += 1
+        if rodada > 12:
+            raise NaoSei()
+        if rodada > 1:
+            linhas.append('Ainda deu 0/0: tem outro %s escondido. Fatora de novo.' % X)
+        Qn, ln = fatorar(N, a, var)
+        Qd, ld = fatorar(Dn, a, var)
+        linhas.append('• Em cima: %s' % N.texto())
+        linhas += ['    ' + l for l in ln]
+        linhas.append('• Embaixo: %s' % Dn.texto())
+        linhas += ['    ' + l for l in ld]
+        linhas.append('Corta o %s:  %s / %s' % (X, entre_parenteses(Qn.texto()), entre_parenteses(Qd.texto())))
+        N, Dn = Qn, Qd
+        vn, vd = N.valor(a), Dn.valor(a)
+        if vd == 0:
+            fim = '%s/0' % num_txt(vn)
+        elif vd == 1:
+            fim = num_txt(vn)
+        else:
+            fim = '%s/%s' % (num_txt(vn), entre_parenteses_se_negativo(vd))
+        linhas.append('Substitui %s = %s de novo:  (%s)/(%s) = %s' % (
+            var, a_txt, N.substituido('(%s)' % a_txt if F(a) < 0 else a_txt),
+            Dn.substituido('(%s)' % a_txt if F(a) < 0 else a_txt), fim))
+    vn, vd = N.valor(a), Dn.valor(a)
+    if vd != 0:
+        res = vn / vd
+        if vd != 1 and num_txt(res) != '%s/%s' % (num_txt(vn), num_txt(vd)):
+            linhas.append('Simplificando: %s' % num_txt(res))
+        return linhas, ('numero', res)
+    return linhas, ('divide_zero', (N, Dn))
+
+
+REGRA_SINAL = 'Regra do sinal:  (+)/0⁺ = +∞   (+)/0⁻ = -∞   (-)/0⁺ = -∞   (-)/0⁻ = +∞'
+
+
+def exemplo_lado(a_exato, lado):
+    """Um x de exemplo bem perto do ponto (ex.: 1,999 ou 2,001)."""
+    if a_exato is None:
+        return ''
+    v = D(a_exato.numerator) / D(a_exato.denominator) + (D('-0.001') if lado == '-' else D('0.001'))
+    t = format(v.normalize(), 'f') if v != v.to_integral() else str(int(v))
+    return ', tipo x = %s' % t.replace('.', ',')
+
+
+def fatorado_baixo(Dn, a, var='x'):
+    """Escreve o de baixo como (x - a)^m · resto, para ver o sinal."""
+    m, Q = 0, Dn
+    while Q.grau() >= 1 and Q.valor(a) == 0:
+        Q, _ = Q.divide(a)
+        m += 1
+    if m == 0:
+        return None, 0
+    X = fator_txt(a, var) + ('^%d' % m if m > 1 else '')
+    if Q.e_constante():
+        c = Q.valor(0)
+        frente = '' if c == 1 else '-' if c == -1 else num_txt(c) + '·'
+        return frente + X, m
+    return X + '·' + entre_parenteses(Q.texto()), m
+
+
+def linhas_sinal(k_txt, k_pos, sinais, a_txt, a_exato, lado, var='x', baixo_txt='', fator=None, m=0):
+    """Passo 2 e 3 de um limite infinito (número/0): estuda o sinal de cada lado.
+    sinais = {'-': +1/-1/None, '+': +1/-1/None} (sinal do de baixo perto do ponto)."""
+    linhas = ['Deu %s/0: é um LIMITE INFINITO. O resultado é +∞, -∞ ou não existe;' % k_txt,
+              'quem decide é o sinal de cada lado.',
+              'Passo 2 - Estudo do sinal:']
+    limpo = lambda t: t.replace(' ', '').replace('(', '').replace(')', '')
+    if fator and baixo_txt and limpo(fator) != limpo(baixo_txt):
+        linhas.append('  Fatorando o de baixo:  %s = %s' % (baixo_txt, fator))
+    if fator and m and m % 2 == 0:
+        linhas.append('  O de baixo tem %s com expoente par: fica positivo dos dois lados.' % fator.split('·')[0].lstrip('-'))
+    linhas.append('  ' + REGRA_SINAL)
+    resultados = {}
+    for s in (['-', '+'] if not lado else [lado]):
+        nome = 'Pela esquerda' if s == '-' else 'Pela direita'
+        linhas.append('  %s (x -> %s%s, x um pouco %s que %s%s):' % (
+            nome, a_txt, '⁻' if s == '-' else '⁺', 'menor' if s == '-' else 'maior', a_txt, exemplo_lado(a_exato, s)))
+        sb = sinais.get(s)
+        if sb is None:
+            linhas.append('     a função não existe desse lado (fora do domínio)')
+            resultados[s] = None
+            continue
+        linhas.append('     em cima -> %s (%s)' % (k_txt, 'positivo' if k_pos else 'negativo'))
+        linhas.append('     embaixo -> 0%s (%s e bem pequeno)' % ('⁺' if sb > 0 else '⁻', 'positivo' if sb > 0 else 'negativo'))
+        final = (1 if k_pos else -1) * sb
+        linhas.append('     (%s)/0%s = %s∞' % ('+' if k_pos else '-', '⁺' if sb > 0 else '⁻', '+' if final > 0 else '-'))
+        resultados[s] = final
+    if lado:
+        r = resultados[lado]
+        res = '∄' if r is None else ('+∞' if r > 0 else '-∞')
+        linhas.append('Passo 3 - Limite pela %s = %s' % ('direita' if lado == '+' else 'esquerda', res))
+        return linhas, res
+    e, d = resultados['-'], resultados['+']
+    if e is None or d is None:
+        res = '∄'
+        linhas.append('Passo 3 - Um dos lados fica fora do domínio, então o limite não existe (∄).')
+    elif e == d:
+        res = '+∞' if e > 0 else '-∞'
+        linhas.append('Passo 3 - Os dois lados dão %s, então o limite é %s.' % (res, res))
+    else:
+        res = '∄'
+        linhas.append('Passo 3 - Pela esquerda dá %s∞ e pela direita %s∞: os lados são diferentes, então o limite não existe (∄).' % (
+            '+' if e > 0 else '-', '+' if d > 0 else '-'))
+    return linhas, res
+
+
+def sinais_divide_zero(N, Dn, a, var='x', a_txt=None, lado=None):
+    """Depois de cortar sobrou número/0: olha o sinal dos dois lados."""
+    h = F(1, 10**9)
+    a_txt = a_txt or num_txt(a)
+    k = N.valor(a)
+    sinais = {s: (1 if Dn.valor(a + (h if s == '+' else -h)) > 0 else -1) for s in '-+'}
+    fator, m = fatorado_baixo(Dn, a, var)
+    linhas, _ = linhas_sinal(num_txt(k), k > 0, sinais, a_txt, F(a), lado, var, Dn.texto(), fator, m)
+    lados = {'Pela esquerda': sinais['-'] * (1 if k > 0 else -1), 'Pela direita': sinais['+'] * (1 if k > 0 else -1)}
+    return ['Sobrou número/0 depois de cortar:'] + linhas, lados
+
+
+# --------------------------- 2) raízes ---------------------------------------
+
+def para_soma_raizes(no):
+    """Conta como soma de termos  coef·√(radicando). Devolve {radicando ou None: coef}."""
+    try:
+        r = para_fracpoli(no)
+        if r.tem_fracao():
+            raise NaoSei()
+        return {None: r.n}
+    except NaoSei:
+        pass
+    if isinstance(no, ast.Call) and isinstance(no.func, ast.Name) and no.func.id in ('raiz', 'sqrt'):
+        r = para_fracpoli(no.args[0])
+        if r.tem_fracao():
+            raise NaoSei()
+        return {r.n: Poli.cte(1)}
+    if isinstance(no, ast.UnaryOp) and isinstance(no.op, ast.USub):
+        return {k: -v for k, v in para_soma_raizes(no.operand).items()}
+    if isinstance(no, ast.BinOp) and isinstance(no.op, (ast.Add, ast.Sub)):
+        e, d = para_soma_raizes(no.left), para_soma_raizes(no.right)
+        r = dict(e)
+        for k, v in d.items():
+            r[k] = r.get(k, Poli.cte(0)) + (v if isinstance(no.op, ast.Add) else -v)
+        return {k: v for k, v in r.items() if v.c}
+    if isinstance(no, ast.BinOp) and isinstance(no.op, ast.Mult):
+        e, d = para_soma_raizes(no.left), para_soma_raizes(no.right)
+        r = {}
+        for k1, v1 in e.items():
+            for k2, v2 in d.items():
+                if k1 is not None and k2 is not None:
+                    if k1 != k2:
+                        raise NaoSei()
+                    chave, coef = None, v1 * v2 * k1
+                else:
+                    chave, coef = (k1 if k1 is not None else k2), v1 * v2
+                r[chave] = r.get(chave, Poli.cte(0)) + coef
+        return {k: v for k, v in r.items() if v.c}
+    raise NaoSei()
+
+
+def termo_raiz_txt(coef, rad, primeiro):
+    raiz = '√%s' % (num_txt(rad.valor(0)) if rad.e_constante() and rad.valor(0) >= 0 else '(%s)' % rad.texto())
+    if coef.e_constante():
+        c = coef.valor(0)
+        corpo = raiz if abs(c) == 1 else num_txt(abs(c)) + raiz
+        neg = c < 0
+    else:
+        corpo, neg = '%s%s' % (entre_parenteses(coef.texto()), raiz), False
+    if primeiro:
+        return ('-' if neg else '') + corpo
+    return (' - ' if neg else ' + ') + corpo
+
+
+def soma_txt(s):
+    partes = []
+    if None in s:
+        partes.append(s[None].texto())
+    for rad, coef in s.items():
+        if rad is not None:
+            partes.append(termo_raiz_txt(coef, rad, not partes))
+    return ''.join(partes) if partes else '0'
+
+
+def valor_soma(s, a):
+    """Valor (Decimal) da soma de raízes no ponto a."""
+    total = D(0)
+    for rad, coef in s.items():
+        c = coef.valor(a)
+        if rad is None:
+            total += D(c.numerator) / D(c.denominator)
+        else:
+            r = rad.valor(a)
+            if r < 0:
+                raise NaoSei()
+            total += D(c.numerator) / D(c.denominator) * (D(r.numerator) / D(r.denominator)).sqrt()
+    return total
+
+
+def conjugado(s):
+    """Para P + c√R ou c1√R1 + c2√R2: devolve (conjugado, produto sem raiz)."""
+    raizes = [k for k in s if k is not None]
+    P = s.get(None)
+    if len(raizes) == 1:
+        R = raizes[0]
+        c = s[R]
+        conj = dict(s)
+        conj[R] = -c
+        prod = (P.pot(2) if P else Poli.cte(0)) - c.pot(2) * R
+        return conj, prod
+    if len(raizes) == 2 and P is None:
+        R1, R2 = raizes
+        conj = {R1: s[R1], R2: -s[R2]}
+        prod = s[R1].pot(2) * R1 - s[R2].pot(2) * R2
+        return conj, prod
+    raise NaoSei()
+
+
+def raiz_exata_txt(v):
+    """√ de uma fração: tenta escrever exato."""
+    v = F(v)
+    n, d = v.numerator, v.denominator
+    from math import isqrt as _isq
+    if n >= 0 and _isq(n) ** 2 == n and _isq(d) ** 2 == d:
+        return num_txt(F(_isq(n), _isq(d))), True
+    return '√%s' % num_txt(v), False
+
+
+def passos_raiz(no_cima, no_baixo, a, a_txt):
+    cima, baixo = para_soma_raizes(no_cima), para_soma_raizes(no_baixo)
+    if all(k is None for k in list(cima) + list(baixo)):
+        raise NaoSei()
+    linhas = []
+    extra_cima, extra_baixo = [], []          # fatores que ficam escritos (os conjugados)
+    N = cima[None] if list(cima) == [None] else None
+    Dn = baixo[None] if list(baixo) == [None] else None
+    for lado, s in (('cima', cima), ('baixo', baixo)):
+        if all(k is None for k in s):
+            continue
+        if abs(valor_soma(s, a)) > D('1e-40'):
+            raise NaoSei()
+        conj, prod = conjugado(s)
+        linhas.append('Multiplica em cima e embaixo pelo conjugado %s:' % entre_parenteses(soma_txt(conj)))
+        partes = [k for k in s if k is not None]
+        P = s.get(None)
+        if len(partes) == 1:
+            R, c = partes[0], s[partes[0]]
+            c_pos = -c if (c.e_constante() and c.valor(0) < 0) else c
+            quad = '%s² - (%s)²' % (entre_parenteses(P.texto()) if P else '0',
+                                    soma_txt({R: c_pos}))
+        else:
+            pos = [(-s[k] if (s[k].e_constante() and s[k].valor(0) < 0) else s[k]) for k in partes]
+            quad = '(%s)² - (%s)²' % (termo_raiz_txt(pos[0], partes[0], True), termo_raiz_txt(pos[1], partes[1], True))
+        linhas.append('  • %s: (%s)(%s) = %s = %s' % (
+            'Em cima' if lado == 'cima' else 'Embaixo', soma_txt(s), soma_txt(conj), quad, prod.texto()))
+        linhas.append('  • %s fica multiplicado por %s' % ('Embaixo' if lado == 'cima' else 'Em cima',
+                                                       entre_parenteses(soma_txt(conj))))
+        if lado == 'cima':
+            N = prod
+            extra_baixo.append(conj)
+        else:
+            Dn = prod
+            extra_cima.append(conj)
+    if N is None or Dn is None:
+        raise NaoSei()
+    # agora os polinômios: fatora e corta
+    if N.valor(a) == 0 and Dn.valor(a) == 0:
+        linhas.append('Ainda dá 0/0 nos polinômios: fatora e corta.')
+        mais, res = passos_polinomio(N, Dn, a, a_txt)
+        linhas += mais
+        if res[0] != 'numero':
+            raise NaoSei()
+        Nf, Df = None, None
+        valor_poli = res[1]
+    else:
+        if Dn.valor(a) == 0:
+            raise NaoSei()
+        valor_poli = N.valor(a) / Dn.valor(a)
+    # substitui nos conjugados que ficaram
+    total = D(valor_poli.numerator) / D(valor_poli.denominator)
+    textos = []
+    for s in extra_cima:
+        v = valor_soma(s, a)
+        total *= v
+        textos.append(('cima', s, v))
+    for s in extra_baixo:
+        v = valor_soma(s, a)
+        if v == 0:
+            raise NaoSei()
+        total /= v
+        textos.append(('baixo', s, v))
+    for onde, s, v in textos:
+        linhas.append('O conjugado %s com x = %s vale %s (fica %s).' % (
+            entre_parenteses(soma_txt(s)), a_txt, escrever(('numero', v)), 'em cima' if onde == 'cima' else 'embaixo'))
+    em_cima = D(valor_poli.numerator)
+    em_baixo = D(valor_poli.denominator)
+    for onde, s, v in textos:
+        if onde == 'cima':
+            em_cima *= v
+        else:
+            em_baixo *= v
+    if em_baixo == 1:
+        linhas.append('Juntando:  %s' % escrever(('numero', total)))
+    else:
+        linhas.append('Juntando:  %s/%s = %s' % (escrever(('numero', em_cima)), entre_parenteses(escrever(('numero', em_baixo))),
+                                                  escrever(('numero', total))))
+    return linhas, ('numero', total)
+
+
+# ------------------------ 3) trigonometria -----------------------------------
+
+def valor_trig_exato(nome, a):
+    """sen, cos, tg, cotg em ângulos notáveis com resposta em fração (0, 1, 1/2...)."""
+    r = Fraction(str(a / PI)).limit_denominator(12)
+    if abs(D(r.numerator) / D(r.denominator) * PI - a) > D('1e-50'):
+        raise NaoSei()
+    graus = (r * 180) % 360
+    seno = {0: 0, 30: F(1, 2), 90: 1, 150: F(1, 2), 180: 0, 210: F(-1, 2), 270: -1, 330: F(-1, 2)}
+    cosseno = {0: 1, 60: F(1, 2), 90: 0, 120: F(-1, 2), 180: -1, 240: F(-1, 2), 270: 0, 300: F(1, 2)}
+    tangente = {0: 0, 45: 1, 135: -1, 180: 0, 225: 1, 315: -1}
+    cotangente = {90: 0, 45: 1, 135: -1, 270: 0, 225: 1, 315: -1}
+    tabela = {'sen': seno, 'cos': cosseno, 'tg': tangente, 'cotg': cotangente}[nome]
+    if graus.denominator != 1 or int(graus) not in tabela:
+        raise NaoSei()
+    return F(tabela[int(graus)])
+
+
+def passos_troca_u(no, a, a_txt):
+    """Conta que é um polinômio em sen x (ou cos x, tg x, cotg x): chama de u e fatora."""
+    nomes = set()
+    for sub in ast.walk(no):
+        if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name) and sub.func.id in TRIG:
+            if not (len(sub.args) == 1 and isinstance(sub.args[0], ast.Name) and sub.args[0].id == 'x'):
+                raise NaoSei()
+            nomes.add(TRIG[sub.func.id])
+    if len(nomes) != 1:
+        raise NaoSei()
+    nome = nomes.pop()
+
+    def e_trig(n):
+        return isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and TRIG.get(n.func.id) == nome
+
+    cima, baixo = separar_fracao(no)
+    rc, rb = para_fracpoli(cima, 'u', e_trig), para_fracpoli(baixo, 'u', e_trig)
+    if rc.tem_fracao() or rb.tem_fracao():
+        raise NaoSei()
+    u0 = valor_trig_exato(nome, a)
+    N, Dn = rc.n, rb.n
+    if N.valor(u0) != 0 or Dn.valor(u0) != 0:
+        raise NaoSei()
+    pre = ['Chame %s x de u. Quando x -> %s, u -> %s(%s) = %s.' % (nome, a_txt, nome, a_txt, num_txt(u0)),
+           'A conta vira:  (%s)/(%s), com u -> %s' % (N.texto(), Dn.texto(), num_txt(u0))]
+    linhas, res = passos_polinomio(N, Dn, u0, num_txt(u0), var='u', prefixo=pre)
+    if res[0] != 'numero':
+        raise NaoSei()
+    return linhas, res
+
+
+def principal(no, notas):
+    """Perto de x = 0, a conta se comporta como c·x^p. Devolve (c, p) e anota as trocas."""
+    if isinstance(no, ast.Constant):
+        return numero_do_no(no), 0
+    if isinstance(no, ast.Name):
+        if no.id == 'x':
+            return F(1), 1
+        raise NaoSei()
+    if isinstance(no, ast.UnaryOp):
+        c, p = principal(no.operand, notas)
+        return (-c if isinstance(no.op, ast.USub) else c), p
+    if isinstance(no, ast.Call) and isinstance(no.func, ast.Name):
+        nome = TRIG.get(no.func.id, no.func.id)
+        if len(no.args) != 1:
+            raise NaoSei()
+        c, p = principal(no.args[0], notas)
+        if nome in ('sen', 'tg') and p >= 1:
+            notas.append(('%s(%s)' % (nome, mostrar(no.args[0])), mono_txt(c, p), nome))
+            notas_nos[id(no)] = mono_txt(c, p)
+            return c, p
+        if nome == 'cos' and p >= 1:
+            notas_nos[id(no)] = '1'
+            return F(1), 0
+        if nome in ('raiz', 'sqrt') and p % 2 == 0 and c > 0:
+            txt, exato = raiz_exata_txt(c)
+            if exato:
+                r = F(txt) if '/' not in txt else F(txt)
+                return r, p // 2
+        raise NaoSei()
+    if isinstance(no, ast.BinOp):
+        op = no.op
+        # padrões dos limites fundamentais: 1 - cos(kx)  e  e^(kx) - 1
+        if isinstance(op, ast.Sub):
+            esq, dir_ = no.left, no.right
+            for sinal, um, outro in ((1, esq, dir_), (-1, dir_, esq)):
+                if isinstance(um, ast.Constant) and um.value == 1:
+                    if isinstance(outro, ast.Call) and isinstance(outro.func, ast.Name) and outro.func.id == 'cos':
+                        c, p = principal(outro.args[0], notas)
+                        if p >= 1:
+                            res = (sinal * c * c / 2, 2 * p)
+                            notas.append(('1 - cos(%s)' % mostrar(outro.args[0]), mono_txt(c * c / 2, 2 * p), 'cos'))
+                            notas_nos[id(no)] = mono_txt(*res)
+                            return res
+                    eh_exp = (isinstance(outro, ast.BinOp) and isinstance(outro.op, ast.Pow) and
+                              isinstance(outro.left, ast.Name) and outro.left.id == 'e')
+                    eh_exp2 = (isinstance(outro, ast.Call) and isinstance(outro.func, ast.Name) and outro.func.id == 'exp')
+                    if eh_exp or eh_exp2:
+                        arg = outro.right if eh_exp else outro.args[0]
+                        c, p = principal(arg, notas)
+                        if p >= 1:
+                            res = (-sinal * c, p)
+                            notas.append(('e^(%s) - 1' % mostrar(arg), mono_txt(c, p), 'exp'))
+                            notas_nos[id(no)] = mono_txt(*res)
+                            return res
+        if isinstance(op, (ast.Add, ast.Sub)):
+            c1, p1 = principal(no.left, notas)
+            c2, p2 = principal(no.right, notas)
+            if isinstance(op, ast.Sub):
+                c2 = -c2
+            if p1 < p2:
+                return c1, p1
+            if p2 < p1:
+                return c2, p2
+            if c1 + c2 == 0:
+                raise NaoSei()
+            return c1 + c2, p1
+        if isinstance(op, ast.Mult):
+            c1, p1 = principal(no.left, notas)
+            c2, p2 = principal(no.right, notas)
+            return c1 * c2, p1 + p2
+        if isinstance(op, ast.Div):
+            c1, p1 = principal(no.left, notas)
+            c2, p2 = principal(no.right, notas)
+            if c2 == 0:
+                raise NaoSei()
+            return c1 / c2, p1 - p2
+        if isinstance(op, ast.Pow):
+            k = numero_do_no(no.right)
+            if k.denominator != 1:
+                raise NaoSei()
+            c, p = principal(no.left, notas)
+            return c ** int(k), p * int(k)
+    raise NaoSei()
+
+
+notas_nos = {}
+
+
+def mono_txt(c, p):
+    """c·x^p em texto."""
+    if p == 0:
+        return num_txt(c)
+    x = 'x' if p == 1 else 'x^%d' % p
+    if c == 1:
+        return x
+    if c == -1:
+        return '-' + x
+    if F(c).denominator != 1:
+        return '(%s)%s' % (num_txt(c), x)
+    return num_txt(c) + x
+
+
+def passos_fundamentais(no):
+    """Limites fundamentais em x -> 0."""
+    notas_nos.clear()
+    notas = []
+    cima, baixo = separar_fracao(no)
+    cc, pc = principal(cima, notas)
+    cb, pb = principal(baixo, notas)
+    if not notas:
+        raise NaoSei()
+    linhas = ['Limites fundamentais (quando x -> 0):']
+    tipos = {t for _, _, t in notas}
+    if 'sen' in tipos:
+        linhas.append('  sen(kx)/(kx) -> 1, então perto de 0 o sen(kx) se comporta como kx')
+    if 'tg' in tipos:
+        linhas.append('  tg(kx)/(kx) -> 1, então perto de 0 a tg(kx) se comporta como kx')
+    if 'cos' in tipos:
+        linhas.append('  (1 - cos(kx))/x² -> k²/2 (multiplicando pelo conjugado 1 + cos(kx), 1 - cos² vira sen²)')
+    if 'exp' in tipos:
+        linhas.append('  (e^(kx) - 1)/(kx) -> 1, então perto de 0 o e^(kx) - 1 se comporta como kx')
+    vistos = set()
+    for orig, troca, _ in notas:
+        if orig not in vistos:
+            linhas.append('  Aqui: %s ≈ %s' % (orig, troca))
+            vistos.add(orig)
+    linhas.append('Trocando na conta:  %s' % mostrar(no, dict(notas_nos)))
+    linhas.append('Perto de 0 fica só o termo de menor expoente:  (%s)/(%s)' % (mono_txt(cc, pc), mono_txt(cb, pb)))
+    c, p = cc / cb, pc - pb
+    if p == 0:
+        linhas.append('Corta o x:  %s' % num_txt(c))
+        return linhas, ('numero', c)
+    if p > 0:
+        linhas.append('Sobrou %s, que vai para 0.' % mono_txt(c, p))
+        return linhas, ('numero', F(0))
+    linhas.append('Sobrou %s, com x embaixo: vai para infinito.' % mono_txt(c, p))
+    return linhas, ('infinito_x', (c, p))
+
+
+# --------------------------- 4) no infinito ----------------------------------
+
+def passos_infinito(no, sinal):
+    cima, baixo = separar_fracao(no)
+    rc, rb = para_fracpoli(cima), para_fracpoli(baixo)
+    if rc.tem_fracao() or rb.tem_fracao():
+        raise NaoSei()
+    N, Dn = rc.n, rb.n
+    m = Dn.grau()
+    simbolo = '+∞' if sinal > 0 else '-∞'
+    linhas = ['x -> %s: substituir dá ∞/∞ (ou ∞ - ∞), então não dá para substituir direto.' % simbolo]
+    if m > 0 and N.grau() <= 0:
+        return (['x -> %s: em cima fica %s e embaixo cresce sem parar (em tamanho).' % (simbolo, N.texto()),
+                 'Número dividido por algo gigante vai para 0:  %s/∞ = 0' % N.texto()],
+                ('numero', F(0)))
+    if m <= 0:
+        linhas = ['x -> %s: o que manda é o termo de maior expoente: %s' % (simbolo, mono_txt(N.c[N.grau()], N.grau()))]
+        c, p = N.c[N.grau()] / Dn.valor(0), N.grau()
+    else:
+        def dividido(P):
+            partes = []
+            for i, k in enumerate(sorted(P.c, reverse=True)):
+                v = P.c[k]
+                sinal_t = '-' if v < 0 else ('' if i == 0 else '+')
+                av = abs(v)
+                e = k - m
+                if e > 0:
+                    corpo = mono_txt(av, e)
+                elif e == 0:
+                    corpo = num_txt(av)
+                else:
+                    corpo = '%s/%s' % (num_txt(av), 'x' if -e == 1 else 'x^%d' % -e)
+                partes.append(sinal_t + corpo if i == 0 else ' %s %s' % (sinal_t, corpo))
+            return ''.join(partes)
+        xm = 'x' if m == 1 else 'x^%d' % m
+        linhas.append('Divide em cima e embaixo pelo maior expoente de baixo, %s:' % xm)
+        linhas.append('  (%s)/(%s)' % (dividido(N), dividido(Dn)))
+        linhas.append('Quando x -> %s, número/x^k -> 0. Sobra só o que não tem x embaixo.' % simbolo)
+        c, p = N.c[N.grau()] / Dn.c[m], N.grau() - m
+    if p < 0:
+        linhas.append('Em cima tudo vai para 0, embaixo fica %s:  limite = 0' % num_txt(Dn.c[m]))
+        return linhas, ('numero', F(0))
+    if p == 0:
+        fica = '%s/%s' % (num_txt(N.c[N.grau()]), entre_parenteses_se_negativo(Dn.c[m]))
+        linhas.append('Fica %s' % fica + ('' if fica == num_txt(c) else ' = %s' % num_txt(c)))
+        return linhas, ('numero', c)
+    final = c * (sinal ** p)
+    linhas.append('Sobra %s em cima, que vai para %s∞.' % (mono_txt(c, p), '+' if final > 0 else '-'))
+    return linhas, ('infinito', D(1) if final > 0 else D(-1))
+
+
+# ------------------- 5) aproximações perto do ponto --------------------------
+# Para os casos de trigonometria, raízes e exponencial que não são polinômio:
+# cada pedaço é trocado pela sua aproximação perto do ponto (a mesma ideia dos
+# limites fundamentais: sen u ≈ u, cos u ≈ 1 - u²/2, √(1+u) ≈ 1 + u/2, e^u ≈ 1 + u).
+
+INFINITO = 10**9
+
+
+RAIZ_PRODUTO = {(1, 1): (1, 1), (1, 2): (1, 2), (1, 3): (1, 3), (1, 6): (1, 6), (2, 2): (2, 1), (2, 3): (1, 6),
+                (2, 6): (2, 3), (3, 3): (3, 1), (3, 6): (3, 2), (6, 6): (6, 1)}
+
+
+def raiz_produto(s1, s2):
+    """√s1 · √s2 = fator · √s."""
+    return RAIZ_PRODUTO[(min(s1, s2), max(s1, s2))]
+
+
+class Coef:
+    """Número exato da forma  soma de  c · π^k · √s   (s = 1, 2, 3 ou 6)."""
+
+    def __init__(self, c=None):
+        r = {}
+        for k, v in (c or {}).items():
+            chave = k if isinstance(k, tuple) else (k, 1)
+            r[chave] = r.get(chave, 0) + F(v)
+        self.c = {k: v for k, v in r.items() if v != 0}
+
+    @classmethod
+    def de(cls, v):
+        return v if isinstance(v, Coef) else cls({(0, 1): F(v)})
+
+    def zero(self):
+        return not self.c
+
+    def __add__(self, o):
+        o = Coef.de(o)
+        r = dict(self.c)
+        for k, v in o.c.items():
+            r[k] = r.get(k, 0) + v
+        return Coef(r)
+
+    def __neg__(self):
+        return Coef({k: -v for k, v in self.c.items()})
+
+    def __sub__(self, o):
+        return self + (-Coef.de(o))
+
+    def __mul__(self, o):
+        o = Coef.de(o)
+        r = {}
+        for (k1, s1), v1 in self.c.items():
+            for (k2, s2), v2 in o.c.items():
+                fator, sq = raiz_produto(s1, s2)
+                chave = (k1 + k2, sq)
+                r[chave] = r.get(chave, 0) + v1 * v2 * fator
+        return Coef(r)
+
+    def inverso(self):
+        if len(self.c) != 1:
+            raise NaoSei()
+        ((k, sq), v), = self.c.items()
+        return Coef({(-k, sq): 1 / (v * sq)})
+
+    def racional(self):
+        """Devolve a fração se for um número racional comum (senão None)."""
+        if not self.c:
+            return F(0)
+        if list(self.c) == [(0, 1)]:
+            return self.c[(0, 1)]
+        return None
+
+    def decimal(self):
+        return sum((D(v.numerator) / D(v.denominator) * PI ** k * D(sq).sqrt()
+                    for (k, sq), v in self.c.items()), D(0))
+
+    def sinal(self):
+        v = self.decimal()
+        return 1 if v > 0 else (-1 if v < 0 else 0)
+
+    def texto(self):
+        if not self.c:
+            return '0'
+        partes = []
+        for (k, sq) in sorted(self.c, reverse=True):
+            v = self.c[(k, sq)]
+            n, d = abs(v.numerator), v.denominator
+            simbolos = ('√%d' % sq if sq > 1 else '') + (('π' if k == 1 else 'π^%d' % k) if k > 0 else '')
+            cima = (str(n) if (n != 1 or not simbolos) else '') + simbolos
+            baixo = (str(d) if d != 1 else '') + (('π' if k == -1 else 'π^%d' % -k) if k < 0 else '')
+            if baixo:
+                t = cima + '/' + (baixo if (d == 1 or k >= 0) else '(%s)' % baixo)
+            else:
+                t = cima
+            partes.append(('-' if v < 0 else '') + t)
+        if len(partes) == 1:
+            return partes[0]
+        return '(' + ' + '.join(partes).replace('+ -', '- ') + ')'
+
+
+class Serie:
+    """Soma de termos  coef·t^k  (k pode ser negativo), conhecida até t^(O-1)."""
+
+    def __init__(self, termos=None, O=INFINITO):
+        self.O = O
+        self.t = {}
+        for k, v in (termos or {}).items():
+            v = Coef.de(v)
+            if k < O and not v.zero():
+                self.t[k] = v
+
+    @classmethod
+    def cte(cls, v):
+        return cls({0: Coef.de(v)})
+
+    def menor(self):
+        """Menor expoente que aparece (o que manda perto de t = 0)."""
+        if not self.t:
+            if self.O >= INFINITO:
+                return INFINITO
+            raise NaoSei()
+        return min(self.t)
+
+    def __add__(self, o):
+        r = dict(self.t)
+        for k, v in o.t.items():
+            r[k] = r[k] + v if k in r else v
+        return Serie(r, min(self.O, o.O))
+
+    def __neg__(self):
+        return Serie({k: -v for k, v in self.t.items()}, self.O)
+
+    def __sub__(self, o):
+        return self + (-o)
+
+    def __mul__(self, o):
+        if not self.t and self.O >= INFINITO:
+            return Serie({}, INFINITO)
+        if not o.t and o.O >= INFINITO:
+            return Serie({}, INFINITO)
+        m1, m2 = self.menor(), o.menor()
+        O = min(self.O + m2, o.O + m1)
+        r = {}
+        for k1, v1 in self.t.items():
+            for k2, v2 in o.t.items():
+                if k1 + k2 < O:
+                    r[k1 + k2] = r[k1 + k2] + v1 * v2 if k1 + k2 in r else v1 * v2
+        return Serie(r, O)
+
+    def inversa(self):
+        p = self.menor()
+        if p >= INFINITO:
+            raise NaoSei()
+        b = self.t[p]
+        resto = Serie({k - p: v * b.inverso() for k, v in self.t.items()}, self.O - p) - Serie.cte(1)
+        prec = self.O - p
+        soma = Serie.cte(1)
+        termo = Serie.cte(1)
+        for _ in range(min(prec, 14)):
+            termo = termo * (-resto)
+            soma = soma + termo
+        soma.O = min(soma.O, prec)
+        return Serie({k - p: v * b.inverso() for k, v in soma.t.items()}, soma.O - p)
+
+    def __truediv__(self, o):
+        return self * o.inversa()
+
+    def pot(self, n):
+        if n < 0:
+            return self.inversa().pot(-n)
+        r = Serie.cte(1)
+        for _ in range(n):
+            r = r * self
+        return r
+
+    def valor_em_zero(self):
+        return self.t.get(0, Coef())
+
+    def sem_constante(self):
+        return Serie({k: v for k, v in self.t.items() if k != 0}, self.O)
+
+
+def compor(coefs, s, prec_extra=None):
+    """Σ a_n · s^n  para s que vai a 0 (menor expoente >= 1)."""
+    if not s.t:
+        return Serie.cte(coefs[0]) if s.O >= INFINITO else Serie.cte(coefs[0]) + Serie({}, s.O)
+    m = s.menor()
+    if m < 1:
+        raise NaoSei()
+    N = len(coefs) - 1
+    total = Serie.cte(coefs[0])
+    pot = Serie.cte(1)
+    for n in range(1, N + 1):
+        pot = pot * s
+        if coefs[n]:
+            total = total + Serie({k: v * coefs[n] for k, v in pot.t.items()}, pot.O)
+        else:
+            total = total + Serie({}, pot.O)
+    total.O = min(total.O, (N + 1) * m, s.O)
+    return total
+
+
+def fat(n):
+    r = 1
+    for i in range(2, n + 1):
+        r *= i
+    return r
+
+
+N_TERMOS = 11
+SEN = [F(0) if n % 2 == 0 else F((-1) ** (n // 2), fat(n)) for n in range(N_TERMOS + 1)]
+COS = [F((-1) ** (n // 2), fat(n)) if n % 2 == 0 else F(0) for n in range(N_TERMOS + 1)]
+EXP = [F(1, fat(n)) for n in range(N_TERMOS + 1)]
+LN1 = [F(0)] + [F((-1) ** (n + 1), n) for n in range(1, N_TERMOS + 1)]
+
+
+def binomial(alfa):
+    c, r = F(1), [F(1)]
+    for n in range(1, N_TERMOS + 1):
+        c = c * (alfa - n + 1) / n
+        r.append(c)
+    return r
+
+
+def raiz_racional(v, n):
+    """v^(1/n) exato (ou None)."""
+    v = F(v)
+    if v < 0 and n % 2 == 0:
+        return None
+    s = -1 if v < 0 else 1
+    a, b = abs(v.numerator), v.denominator
+
+    def raiz_int(m):
+        r = round(m ** (1.0 / n)) if m < 10**30 else int(D(m) ** (D(1) / n))
+        for c in (r - 1, r, r + 1):
+            if c >= 0 and c ** n == m:
+                return c
+        return None
+    ra, rb = raiz_int(a), raiz_int(b)
+    if ra is None or rb is None:
+        return None
+    return s * F(ra, rb)
+
+
+def potencia_fracionaria(B, alfa):
+    """B^alfa para alfa = 1/2 ou 1/3: B = b·t^p·(1 + r)."""
+    p = B.menor()
+    if p >= INFINITO:
+        raise NaoSei()
+    b = B.t[p].racional()
+    if b is None or b == 0:
+        raise NaoSei()
+    n = alfa.denominator
+    if (p * alfa).denominator != 1:
+        raise NaoSei()
+    rb = raiz_racional(b, n)
+    if rb is None and n == 2 and b > 0:
+        m = b.numerator * b.denominator
+        for sq in (2, 3, 6):
+            if m % sq == 0:
+                q = m // sq
+                rq = raiz_racional(q, 2)
+                if rq is not None:
+                    rb = Coef({(0, sq): rq / b.denominator})
+                    break
+    if rb is None:
+        raise NaoSei()
+    r = Serie({k - p: v * Coef.de(1 / b) for k, v in B.t.items()}, B.O - p) - Serie.cte(1)
+    S = compor(binomial(alfa), r)
+    return Serie({k + int(p * alfa): v * rb for k, v in S.t.items()}, S.O + int(p * alfa))
+
+
+def trig_de_angulo(c0):
+    """sen e cos dos ângulos notáveis (múltiplos de 30° e 45°), exatos."""
+    if c0.zero():
+        return Coef.de(0), Coef.de(1)
+    if list(c0.c) != [(1, 1)]:
+        raise NaoSei()
+    graus = (c0.c[(1, 1)] * 180) % 360
+    if graus.denominator != 1:
+        raise NaoSei()
+    g = int(graus)
+    meio = F(1, 2)
+    r2, r3 = Coef({(0, 2): meio}), Coef({(0, 3): meio})
+    um, zero, m = Coef.de(1), Coef.de(0), Coef.de(meio)
+    tabela = {0: (zero, um), 30: (m, r3), 45: (r2, r2), 60: (r3, m), 90: (um, zero),
+              120: (r3, -m), 135: (r2, -r2), 150: (m, -r3), 180: (zero, -um),
+              210: (-m, -r3), 225: (-r2, -r2), 240: (-r3, -m), 270: (-um, zero),
+              300: (-r3, m), 315: (-r2, r2), 330: (-m, r3)}
+    if g not in tabela:
+        raise NaoSei()
+    return tabela[g]
+
+
+class Contexto:
+    def __init__(self, modo, a=None, sinal=1):
+        self.modo, self.a, self.sinal = modo, a, sinal
+        self.atomos = []             # (texto do pedaço, série)
+
+    def x(self):
+        if self.modo == 'inf':
+            return Serie({-1: Coef.de(self.sinal)})
+        return Serie({0: self.a, 1: Coef.de(1)})
+
+
+def serie_de(no, ctx):
+    if isinstance(no, ast.Constant):
+        return Serie.cte(numero_do_no(no))
+    if isinstance(no, ast.Name):
+        if no.id == 'x':
+            return ctx.x()
+        if no.id == 'pi':
+            return Serie.cte(Coef({(1, 1): 1}))
+        raise NaoSei()
+    if isinstance(no, ast.UnaryOp):
+        s = serie_de(no.operand, ctx)
+        return -s if isinstance(no.op, ast.USub) else s
+    if isinstance(no, ast.BinOp):
+        if isinstance(no.op, ast.Pow):
+            if isinstance(no.left, ast.Name) and no.left.id == 'e':
+                return atomo('exp', no, serie_de(no.right, ctx), ctx)
+            k = numero_do_no(no.right)
+            base = serie_de(no.left, ctx)
+            if k.denominator == 1:
+                return base.pot(int(k))
+            if k in (F(1, 2), F(1, 3)):
+                return potencia_fracionaria(base, k)
+            raise NaoSei()
+        e, d = serie_de(no.left, ctx), serie_de(no.right, ctx)
+        if isinstance(no.op, ast.Add):
+            return e + d
+        if isinstance(no.op, ast.Sub):
+            return e - d
+        if isinstance(no.op, ast.Mult):
+            return e * d
+        if isinstance(no.op, ast.Div):
+            return e / d
+    if isinstance(no, ast.Call) and isinstance(no.func, ast.Name) and len(no.args) == 1:
+        nome = TRIG.get(no.func.id, no.func.id)
+        return atomo(nome, no, serie_de(no.args[0], ctx), ctx)
+    raise NaoSei()
+
+
+def atomo(nome, no, A, ctx):
+    if nome in ('sen', 'cos', 'tg', 'cotg'):
+        c0 = A.valor_em_zero()
+        s = A.sem_constante()
+        sc, cc = trig_de_angulo(c0)
+        sen_s, cos_s = compor(SEN, s), compor(COS, s)
+        seno = Serie({k: v * sc for k, v in cos_s.t.items()}, cos_s.O) + Serie({k: v * cc for k, v in sen_s.t.items()}, sen_s.O)
+        cosseno = Serie({k: v * cc for k, v in cos_s.t.items()}, cos_s.O) - Serie({k: v * sc for k, v in sen_s.t.items()}, sen_s.O)
+        r = {'sen': seno, 'cos': cosseno}.get(nome)
+        if nome == 'tg':
+            r = seno / cosseno
+        elif nome == 'cotg':
+            r = cosseno / seno
+    elif nome == 'exp':
+        c0 = A.valor_em_zero()
+        if not c0.zero():
+            raise NaoSei()
+        r = compor(EXP, A)
+    elif nome in ('ln', 'log'):
+        if A.valor_em_zero().racional() != 1:
+            raise NaoSei()
+        r = compor(LN1, A - Serie.cte(1))
+    elif nome in ('raiz', 'sqrt', 'cbrt'):
+        if ctx.modo == 'ponto' and A.menor() != 0:
+            raise NaoSei()
+        r = potencia_fracionaria(A, F(1, 2) if nome != 'cbrt' else F(1, 3))
+    else:
+        raise NaoSei()
+    ctx.atomos.append((mostrar(no), r))
+    return r
+
+
+def serie_txt(s, ctx, ate):
+    """Texto da série até a potência 'ate' (em t), escrito na variável certa."""
+    termos = sorted(k for k in s.t if k <= ate)
+    if not termos:
+        termos = [s.menor()] if s.t else []
+    var = 'x' if ctx.modo == 'inf' or ctx.a.zero() else 't'
+    texto = ''
+    for i, k in enumerate(termos):
+        c = s.t[k]
+        if ctx.modo == 'inf':
+            e = -k
+            if ctx.sinal < 0 and k % 2:
+                c = -c
+        else:
+            e = k
+        negativo = len(c.c) == 1 and c.sinal() < 0
+        m = monomio_txt(-c if negativo else c, e, var)
+        if i == 0:
+            texto = ('-' + m) if negativo else m
+        else:
+            texto += (' - ' if negativo else ' + ') + m
+    return texto or '0'
+
+
+def monomio_txt(c, e, var):
+    ct = c.texto()
+    if e == 0:
+        return ct
+    if e > 0:
+        v = var if e == 1 else '%s^%d' % (var, e)
+        if ct == '1':
+            return v
+        if ct == '-1':
+            return '-' + v
+        if '/' in ct or ct.startswith('('):
+            return '(%s)%s' % (ct, v) if not ct.startswith('(') else ct + v
+        return ct + v
+    v = var if e == -1 else '%s^%d' % (var, -e)
+    return '%s/%s' % (ct, v) if not ct.startswith('(') else '%s/%s' % (ct, v)
+
+
+def sem_parenteses(t):
+    return t[1:-1] if t.startswith('(') and t.endswith(')') else t
+
+
+def passos_serie(no, ctx, lado):
+    cima, baixo = separar_fracao(no)
+    sem_fracao = isinstance(baixo, ast.Constant) and baixo.value == 1
+    Sc, Sb = serie_de(cima, ctx), serie_de(baixo, ctx)
+    pc, pb = Sc.menor(), Sb.menor()
+    if pb >= INFINITO:
+        raise NaoSei()
+    cc, cb = Sc.t.get(pc, Coef()) if pc < INFINITO else Coef(), Sb.t[pb]
+    linhas = []
+    if ctx.modo == 'ponto' and not ctx.a.zero():
+        a_t = ctx.a.texto().strip('()')
+        linhas.append('Troca de variável: t = x - %s. Quando x -> %s, t -> 0 (e x = t + %s).' % (a_t, a_t, a_t))
+    if ctx.modo == 'inf':
+        linhas.append('Para x muito %s, cada pedaço se comporta assim:' % ('grande' if ctx.sinal > 0 else 'negativo'))
+    else:
+        linhas.append('Perto do ponto, cada pedaço se comporta assim (mesma ideia dos limites fundamentais):')
+    ate = max(pc if pc < INFINITO else 0, pb)
+    vistos = set()
+    for txt, s in ctx.atomos:
+        if txt in vistos or (list(s.t) == [0] and s.O >= INFINITO) or not s.t:
+            continue
+        vistos.add(txt)
+        linhas.append('  %s ≈ %s' % (txt, serie_txt(s, ctx, ate)))
+    var = 'x' if ctx.modo == 'inf' or ctx.a.zero() else 't'
+    if pc >= INFINITO:
+        raise NaoSei()
+    e_c = -pc if ctx.modo == 'inf' else pc
+    e_b = -pb if ctx.modo == 'inf' else pb
+    cc_v, cb_v = cc, cb
+    if ctx.modo == 'inf' and ctx.sinal < 0:
+        if pc % 2:
+            cc_v = -cc_v
+        if pb % 2:
+            cb_v = -cb_v
+    if sem_fracao:
+        linhas.append('Juntando tudo, o que manda é %s.' % monomio_txt(cc_v, e_c, var))
+    else:
+        linhas.append('Juntando, o que manda em cima é %s e embaixo é %s.' % (monomio_txt(cc_v, e_c, var), monomio_txt(cb_v, e_b, var)))
+    razao = cc * cb.inverso()
+    p = pc - pb
+    if p == 0:
+        linhas.append(('Limite: %s' if sem_fracao else 'Dividindo: %s') % sem_parenteses(razao.texto()))
+        return linhas, ('numero', razao)
+    if p > 0:
+        linhas.append('Sobra %s, que vai para 0.' % monomio_txt(razao, -p if ctx.modo == 'inf' else p, var))
+        return linhas, ('numero', Coef())
+    sinal = razao.sinal()
+    if ctx.modo == 'inf':
+        lado_t = '+'
+    else:
+        lado_t = lado
+    if (-p) % 2 == 0 or lado_t:
+        if (-p) % 2 == 1 and lado_t == '-':
+            sinal = -sinal
+        linhas.append('Sobra número/%s^%d perto de 0: vai para %s∞.' % (var, -p, '+' if sinal > 0 else '-'))
+        return linhas, ('infinito', D(sinal))
+    linhas.append('Sobra número/%s com expoente ímpar: um lado vai para +∞ e o outro para -∞, então ∄.' % var)
+    return linhas, ('nao_existe', None)
+
+
+# ------------------------- tabela (quando não dá) ----------------------------
+
+def tabela_aproximacao(f, a, a_txt, lados):
+    linhas = ['Este formato eu não fatoro à mão. Veja os valores chegando perto de %s:' % a_txt]
+    for lado in lados:
+        for h in ('0.1', '0.01', '0.001', '0.0001'):
+            x = a - D(h) if lado == '-' else a + D(h)
+            v = avaliar(f, x)
+            vt = 'não existe' if v is None else ('{:.6f}'.format(v) if abs(v) < 10**9 else '{:.3E}'.format(v))
+            linhas.append('  x = %s %s %s   ->   f(x) = %s' % (a_txt, '-' if lado == '-' else '+',
+                                                                h.replace('.', ','), vt.replace('.', ',')))
+    return linhas
+
+
+def tabela_infinito(f, sinal):
+    linhas = ['Este formato eu não monto à mão. Veja os valores com x cada vez %s:' % ('maior' if sinal > 0 else 'mais negativo')]
+    for x in ('10', '100', '1000', '10000', '100000'):
+        v = avaliar(f, D(x) * sinal)
+        vt = 'não existe' if v is None else ('{:.6f}'.format(v) if abs(v) < 10**9 else '{:.3E}'.format(v))
+        linhas.append('  x = %s%s   ->   f(x) = %s' % ('-' if sinal < 0 else '', x, vt.replace('.', ',')))
+    return linhas
+
+
+# ------------------------------ junta tudo -----------------------------------
+
+def bate_com(res_txt, valor_dec, limite):
+    """O resultado do passo a passo é o mesmo do cálculo?"""
+    if res_txt == limite:
+        return True
+    if valor_dec is not None and limite.startswith('≈'):
+        try:
+            alvo = D(limite.replace('≈', '').strip().replace(',', '.'))
+            return abs(alvo - valor_dec) <= D('1e-8') * max(D(1), abs(alvo))
+        except Exception:
+            return False
+    return False
+
+
+def resultado_serie(res, lado):
+    """Texto e valor (Decimal) do resultado das aproximações."""
+    if res[0] == 'numero':
+        c = res[1]
+        v = c.decimal()
+        txt = escrever(('numero', v))
+        exato = sem_parenteses(c.texto()) if c.racional() is None else None
+        return txt, v, exato
+    if res[0] == 'infinito':
+        return ('+∞' if res[1] > 0 else '-∞'), None, None
+    return '∄', None, None
+
+
+def ponto_coef(a_exato, a):
+    if a_exato is not None:
+        return Coef.de(a_exato)
+    r = Fraction(str(a / PI)).limit_denominator(12)
+    if abs(D(r.numerator) / D(r.denominator) * PI - a) < D('1e-50'):
+        return Coef({(1, 1): r})
+    raise NaoSei()
+
+
+
+# ----------------------- limites infinitos ------------------------------------
+
+QUOCIENTE_TRIG = {'tg': ('sen', 'cos'), 'tan': ('sen', 'cos'), 'cotg': ('cos', 'sen'), 'cot': ('cos', 'sen'),
+                  'sec': (None, 'cos'), 'cossec': (None, 'sen'), 'csc': (None, 'sen')}
+
+
+def funcao_do_no(no):
+    """Transforma um pedaço da conta (nó da árvore) numa função de x."""
+    return ler_funcao(ast.unparse(no))[0]
+
+
+def chamada(nome, arg):
+    return ast.Call(func=ast.Name(id=nome, ctx=ast.Load()), args=[arg], keywords=[])
+
+
+def passos_numero_sobre_zero(no, a, a_txt, a_exato, lado, limite):
+    """k/0 sem cortar nada: estudo do sinal do de baixo perto do ponto."""
+    pre = []
+    cima, baixo = separar_fracao(no)
+    if isinstance(no, ast.Call) and isinstance(no.func, ast.Name) and no.func.id in QUOCIENTE_TRIG and len(no.args) == 1:
+        em_cima, em_baixo = QUOCIENTE_TRIG[no.func.id]
+        u = no.args[0]
+        cima = chamada(em_cima, u) if em_cima else ast.Constant(1)
+        baixo = chamada(em_baixo, u)
+        pre.append('Escrevendo como fração:  %s = %s/%s' % (mostrar(no), mostrar(cima), mostrar(baixo)))
+    if isinstance(baixo, ast.Constant):
+        raise NaoSei()
+    fc, fb = funcao_do_no(cima), funcao_do_no(baixo)
+    k = avaliar(fc, a)
+    vb = avaliar(fb, a)
+    if k is None or k.is_infinite() or abs(k) < D('1e-40') or vb is None or abs(vb) > D('1e-40'):
+        raise NaoSei()
+    h = D('1e-30')
+    sinais = {}
+    for s in '-+':
+        v = avaliar(fb, a + (h if s == '+' else -h))
+        sinais[s] = None if v is None or v == 0 else (1 if v > 0 else -1)
+    fator, m = (None, 0)
+    if a_exato is not None:
+        try:
+            r = para_fracpoli(baixo)
+            if not r.tem_fracao():
+                fator, m = fatorado_baixo(r.n, a_exato)
+        except NaoSei:
+            pass
+    k_txt = escrever(('numero', k))
+    linhas, res = linhas_sinal(k_txt, k > 0, sinais, a_txt, a_exato, lado, 'x', mostrar(baixo), fator, m)
+    if res != limite:
+        raise NaoSei()
+    return pre + linhas
+
+
+def e_exponencial(no):
+    """Devolve o expoente u se a conta for e^u ou exp(u)."""
+    if isinstance(no, ast.BinOp) and isinstance(no.op, ast.Pow) and isinstance(no.left, ast.Name) and no.left.id == 'e':
+        return no.right
+    if isinstance(no, ast.Call) and isinstance(no.func, ast.Name) and no.func.id == 'exp' and len(no.args) == 1:
+        return no.args[0]
+    return None
+
+
+def e_logaritmo(no):
+    if isinstance(no, ast.Call) and isinstance(no.func, ast.Name) and no.func.id in ('ln', 'log') and len(no.args) == 1:
+        return no.args[0]
+    return None
+
+
+def passos_exp_ln(no, a, a_txt, lado, limite):
+    """e^u e ln(u) quando o u vai para infinito ou para 0⁺ perto do ponto."""
+    u = e_exponencial(no)
+    if u is not None:
+        fu = funcao_do_no(u)
+        linhas = ['Aqui é uma exponencial e^(%s). Primeiro vejo para onde vai o expoente:' % mostrar(u)]
+        res = {}
+        for s in (['-', '+'] if not lado else [lado]):
+            t = lateral(fu, a, s)
+            nome = 'Pela esquerda' if s == '-' else 'Pela direita'
+            if t[0] == 'infinito' and t[1] > 0:
+                linhas.append('  %s: o expoente vai para +∞, e e^(+∞) = +∞' % nome)
+                res[s] = '+∞'
+            elif t[0] == 'infinito':
+                linhas.append('  %s: o expoente vai para -∞, e e^(-∞) = 1/e^(+∞) = 0' % nome)
+                res[s] = '0'
+            else:
+                raise NaoSei()
+        if lado:
+            final = res[lado]
+            linhas.append('Limite pela %s = %s' % ('direita' if lado == '+' else 'esquerda', final))
+        elif res['-'] == res['+']:
+            final = res['-']
+            linhas.append('Os dois lados dão %s, então o limite é %s.' % (final, final))
+        else:
+            final = '∄'
+            linhas.append('Os lados são diferentes (%s e %s), então o limite não existe (∄).' % (res['-'], res['+']))
+        if final != limite:
+            raise NaoSei()
+        return linhas
+    u = e_logaritmo(no)
+    if u is not None and limite == '-∞':
+        lado_u = lado or '+'
+        t = lateral(funcao_do_no(u), a, lado_u)
+        if t[0] == 'numero' and abs(t[1]) < D('1e-25'):
+            return ['Substituindo x = %s, fica ln(0), que não existe.' % a_txt,
+                    'Quando o de dentro (%s) vai para 0⁺ (positivo e bem pequeno), o ln vai para -∞' % mostrar(u),
+                    '(o gráfico do ln desce sem parar perto do 0: ln(0,1) ≈ -2,3; ln(0,001) ≈ -6,9; ln(0,000001) ≈ -13,8).',
+                    'Limite = -∞']
+    raise NaoSei()
+
+
+def tem_exponencial(no):
+    return any(e_exponencial(n) is not None for n in ast.walk(no))
+
+
+def regras_infinito(no, f, sinal, limite):
+    """Explica e^x, ln x e 'exponencial ganha de polinômio' quando x -> ±∞."""
+    simb = '+∞' if sinal > 0 else '-∞'
+    u = e_exponencial(no)
+    if u is not None:
+        t = no_infinito(funcao_do_no(u), sinal)
+        if t[0] == 'infinito':
+            if t[1] > 0:
+                return ['x -> %s: o expoente %s vai para +∞, e e^(+∞) = +∞.' % (simb, mostrar(u)), 'Limite = +∞']
+            return ['x -> %s: o expoente %s vai para -∞, e e^(-∞) = 1/e^(+∞) = 0.' % (simb, mostrar(u)), 'Limite = 0']
+    u = e_logaritmo(no)
+    if u is not None:
+        t = no_infinito(funcao_do_no(u), sinal)
+        if t[0] == 'infinito' and t[1] > 0:
+            return ['x -> %s: o de dentro (%s) vai para +∞, e ln(+∞) = +∞ (cresce devagar, mas sem parar).' % (simb, mostrar(u)),
+                    'Limite = +∞']
+    if isinstance(no, ast.BinOp) and isinstance(no.op, ast.Pow) and limite.startswith('e'):
+        return ['x -> %s: dá 1^∞ (indeterminação).' % simb,
+                'É o limite fundamental (1 + 1/x)^x -> e, e em geral (1 + k/x)^x -> e^k  (e ≈ 2,718).'] + \
+            tabela_infinito(f, sinal)[1:] + ['Os valores confirmam: o limite é %s.' % limite]
+    if tem_exponencial(no):
+        linhas = ['x -> %s: tem exponencial na conta.' % simb,
+                  'Regra: e^x cresce muito mais rápido que qualquer potência de x (x², x³, x^100...),',
+                  'e e^(-x) vai para 0 mais rápido que qualquer potência cresce.']
+        return linhas + tabela_infinito(f, sinal)[1:] + ['Os valores confirmam: o limite é %s.' % limite]
+    raise NaoSei()
+
+
+def montar_passos(funcao, tendencia, f, a, lado, resposta):
+    """Monta o passo a passo e confere se chega no mesmo resultado do cálculo."""
+    no = arvore(funcao)
+    limite = resposta['limite']
+
+    if a in ('oo', '-oo'):
+        sinal = 1 if a == 'oo' else -1
+        try:
+            linhas, res = passos_infinito(no, sinal)
+            if escrever(res if res[0] != 'numero' else ('numero', D(res[1].numerator) / D(res[1].denominator))) == limite:
+                return linhas
+        except (NaoSei, ZeroDivisionError, KeyError):
+            pass
+        try:
+            ctx = Contexto('inf', sinal=sinal)
+            linhas, res = passos_serie(no, ctx, None)
+            txt, v, exato = resultado_serie(res, None)
+            if bate_com(txt, v, limite):
+                if exato and limite.startswith('≈'):
+                    resposta['limite'] = exato
+                return ['x -> %s: substituir dá ∞/∞ ou ∞ - ∞ (indeterminação).' % ('+∞' if sinal > 0 else '-∞')] + linhas
+        except (NaoSei, ZeroDivisionError, KeyError, InvalidOperation, ValueError, RecursionError, OverflowError):
+            pass
+        try:
+            linhas = regras_infinito(no, f, sinal, limite)
+            if linhas[-1].endswith(limite) or linhas[-1].endswith(limite + '.'):
+                return linhas
+        except (NaoSei, ZeroDivisionError, KeyError, InvalidOperation, ValueError, RecursionError, OverflowError):
+            pass
+        return tabela_infinito(f, sinal) + ['Os valores mostram que o limite é %s.' % limite]
+
+    t_bruto = tendencia.strip().rstrip('+-') if lado else tendencia.strip()
+    a_exato = ponto_exato(t_bruto)
+    a_txt = texto_do_ponto(a_exato, a)
+    cima, baixo = separar_fracao(no)
+    linhas = []
+    try:
+        expr_txt = substituir_txt(no, a_txt)
+    except NaoSei:
+        expr_txt = None
+    tipo = resposta['tipo']
+
+    if tipo == 'Substituição direta':
+        if expr_txt:
+            linhas.append('Substituindo x = %s:  %s = %s' % (a_txt, expr_txt, limite))
+        else:
+            linhas.append('Substituindo x = %s direto, dá %s.' % (a_txt, limite))
+        if resposta.get('esquerda') and resposta['limite'] == '∄':
+            linhas.append('Mas um dos lados fica fora do domínio, então o limite (dos dois lados) não existe.')
+        return linhas
+
+    if expr_txt and (tipo.startswith('Indeterminação') or tipo == 'Número dividido por zero'):
+        linhas.append('Passo 1 - Substituindo x = %s:  %s  ->  %s' % (
+            a_txt, expr_txt, '0/0' if tipo.startswith('Indeterminação') else 'número/0'))
+    if tipo.startswith('Indeterminação'):
+        linhas.append('Deu 0/0 (indeterminação): precisa simplificar antes de substituir.')
+
+    if tipo != 'Substituição direta':
+        try:
+            return linhas + passos_exp_ln(no, a, a_txt, lado, limite)
+        except (NaoSei, ZeroDivisionError, KeyError, InvalidOperation, ValueError, RecursionError, OverflowError):
+            pass
+
+    if tipo == 'Número dividido por zero':
+        try:
+            return linhas + passos_numero_sobre_zero(no, a, a_txt, a_exato, lado, limite)
+        except (NaoSei, ZeroDivisionError, KeyError, InvalidOperation, ValueError, RecursionError, OverflowError):
+            pass
+        linhas.append('Número dividido por zero: o resultado vai para +∞ ou -∞. Olhando os lados:')
+        if lado:
+            linhas.append('  Chegando pela %s: %s' % ('direita' if lado == '+' else 'esquerda', resposta['limite']))
+        if resposta.get('esquerda') is not None:
+            linhas.append('  Pela esquerda: %s' % resposta['esquerda'])
+            linhas.append('  Pela direita:  %s' % resposta['direita'])
+            if resposta['limite'] == '∄':
+                linhas.append('Os lados são diferentes, então o limite não existe (∄).')
+        return linhas
+
+    tentativas = []
+    if a_exato is not None:
+        tentativas.append('poli')
+        tentativas.append('raiz')
+    tentativas.append('u')
+    if a == 0:
+        tentativas.append('fund')
+    tentativas.append('serie')
+    for tipo_passo in tentativas:
+        try:
+            if tipo_passo == 'poli':
+                rc, rb = para_fracpoli(cima), para_fracpoli(baixo)
+                pre = []
+                if rc.tem_fracao() or rb.tem_fracao():
+                    N, Dn = rc.n * rb.d, rc.d * rb.n
+                    pre.append('Junta as frações (MMC) e organiza:  (%s)/(%s)' % (N.texto(), Dn.texto()))
+                else:
+                    N, Dn = rc.n, rb.n
+                if N.valor(a_exato) != 0 or Dn.valor(a_exato) != 0:
+                    raise NaoSei()
+                passos, res = passos_polinomio(N, Dn, a_exato, a_txt, prefixo=pre)
+                if res[0] == 'divide_zero':
+                    mais, lados_sinal = sinais_divide_zero(res[1][0], res[1][1], a_exato, a_txt=a_txt, lado=lado)
+                    passos += mais
+                    esq, dir_ = lados_sinal['Pela esquerda'], lados_sinal['Pela direita']
+                    if lado == '-':
+                        res_txt = '+∞' if esq > 0 else '-∞'
+                    elif lado == '+':
+                        res_txt = '+∞' if dir_ > 0 else '-∞'
+                    else:
+                        res_txt = ('+∞' if esq > 0 else '-∞') if esq == dir_ else '∄'
+                else:
+                    res_txt = escrever(('numero', D(res[1].numerator) / D(res[1].denominator)))
+                    if res_txt == limite and limite.startswith('≈'):
+                        resposta['limite'] = num_txt(res[1])
+                        limite = res_txt
+            elif tipo_passo == 'raiz':
+                passos, res = passos_raiz(cima, baixo, a_exato, a_txt)
+                res_txt = escrever(res)
+            elif tipo_passo == 'u':
+                passos, res = passos_troca_u(no, a, a_txt)
+                res_txt = escrever(('numero', D(res[1].numerator) / D(res[1].denominator)))
+            elif tipo_passo == 'serie':
+                ctx = Contexto('ponto', a=ponto_coef(a_exato, a))
+                passos, res = passos_serie(no, ctx, lado)
+                res_txt, v, exato = resultado_serie(res, lado)
+                if bate_com(res_txt, v, limite):
+                    if exato and limite.startswith('≈'):
+                        resposta['limite'] = exato
+                    return linhas + passos
+                continue
+            else:
+                passos, res = passos_fundamentais(no)
+                if res[0] == 'numero':
+                    res_txt = escrever(('numero', D(res[1].numerator) / D(res[1].denominator)))
+                else:
+                    c, p = res[1]
+                    if p % 2 == 0 or lado:
+                        s = (1 if c > 0 else -1) * (1 if (p % 2 == 0 or lado == '+') else -1)
+                        res_txt = '+∞' if s > 0 else '-∞'
+                    else:
+                        res_txt = '∄'
+                        passos.append('Como o expoente que sobrou embaixo é ímpar, um lado vai para +∞ e o outro para -∞: ∄.')
+            if res_txt == limite:
+                return linhas + passos
+        except (NaoSei, ZeroDivisionError, KeyError, InvalidOperation, ValueError, RecursionError, OverflowError):
+            continue
+    lados_tab = [lado] if lado else ['-', '+']
+    return linhas + tabela_aproximacao(f, a, a_txt, lados_tab) + ['Os valores chegam em %s.' % limite]
+
+
+# ---------------------------------------------------------------------------
+# Juntando tudo
+# ---------------------------------------------------------------------------
+
+def calcular(funcao, tendencia):
+    """Calcula o limite e monta o passo a passo."""
+    resposta = calcular_limite(funcao, tendencia)
+    try:
+        f, _ = ler_funcao(funcao)
+        a, lado = ler_tendencia(tendencia)
+        resposta['passos'] = montar_passos(funcao, tendencia, f, a, lado, resposta)
+    except Exception:
+        resposta['passos'] = []
+    return resposta
+
+
+def calcular_limite(funcao, tendencia):
+    f, entendido = ler_funcao(funcao)
+    a, lado = ler_tendencia(tendencia)
+    resposta = {'entendido': entendido, 'tipo': '', 'esquerda': None, 'direita': None, 'nota': ''}
+
+    if a in ('oo', '-oo'):
+        resposta['tipo'] = 'Limite no infinito'
+        resposta['limite'] = escrever(no_infinito(f, 1 if a == 'oo' else -1))
+        return resposta
+
+    resposta['tipo'] = tipo_do_caso(f, a)
+    esq = lateral(f, a, '-')
+    dire = lateral(f, a, '+')
+    # Se "dividiu por zero" mas o limite deu um número, o de cima também era 0: é 0/0
+    if resposta['tipo'] == 'Número dividido por zero' and esq[0] == 'numero' and dire[0] == 'numero':
+        resposta['tipo'] = 'Indeterminação 0/0'
+
+    # Quando dá para substituir direto, usa o valor exato do ponto.
+    # Mas só se ele bate com os laterais: em pontos como π/2 o computador acha
+    # cos(π/2) = 0,000...0003 em vez de 0, e a "substituição" vira lixo.
+    if resposta['tipo'] == 'Substituição direta':
+        valor = f(a)
+        def bate(lado):
+            return lado[0] == 'numero' and abs(lado[1] - valor) <= D('1e-15') * max(D(1), abs(valor))
+        if bate(esq) or bate(dire):
+            if esq[0] == 'numero':
+                esq = ('numero', valor) if bate(esq) else esq
+            if dire[0] == 'numero':
+                dire = ('numero', valor) if bate(dire) else dire
+        elif esq[0] == 'infinito' or dire[0] == 'infinito':
+            resposta['tipo'] = 'Número dividido por zero'
+        else:
+            resposta['tipo'] = 'Indeterminação 0/0'
+
+    if lado == '-':
+        resposta['limite'] = escrever(esq) if esq[0] != 'fora' else '∄'
+        if esq[0] == 'fora':
+            resposta['nota'] = 'Pela esquerda a função não existe (fora do domínio).'
+        return resposta
+    if lado == '+':
+        resposta['limite'] = escrever(dire) if dire[0] != 'fora' else '∄'
+        if dire[0] == 'fora':
+            resposta['nota'] = 'Pela direita a função não existe (fora do domínio).'
+        return resposta
+
+    resposta['esquerda'] = escrever(esq) if esq[0] != 'fora' else '∄ (fora do domínio)'
+    resposta['direita'] = escrever(dire) if dire[0] != 'fora' else '∄ (fora do domínio)'
+
+    if esq[0] == 'fora' or dire[0] == 'fora':
+        resposta['limite'] = '∄'
+        resposta['nota'] = 'Um dos lados fica fora do domínio, então o limite não existe.'
+    elif esq[0] == 'oscila' or dire[0] == 'oscila':
+        resposta['limite'] = '∄'
+        resposta['nota'] = 'A função oscila perto do ponto e não chega em nenhum valor.'
+    elif resposta['esquerda'] == resposta['direita']:
+        resposta['limite'] = resposta['direita']
+    else:
+        resposta['limite'] = '∄'
+        resposta['nota'] = 'Os limites laterais são diferentes, então o limite não existe.'
+    return resposta
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+    print('=' * 52)
+    print('            CALCULADORA DE LIMITES')
+    print('=' * 52)
+    print('Função:     (x^2-1)/(x-1)   raiz(x+6)-3   sen(3x)/x')
+    print('Tendência:  2   -1   1/2   0+   1-   oo   -oo')
+    print('Para sair, aperte Enter sem digitar nada.\n')
+    while True:
+        funcao = input('f(x) = ').strip()
+        if funcao.lower() in ('', 'sair'):
+            print('Até mais!')
+            break
+        tendencia = input('x tende a: ').strip()
+        try:
+            r = calcular(funcao, tendencia)
+        except ValueError as erro:
+            print('  Erro:', erro, '\n')
+            continue
+        except Exception:
+            print('  Erro: não consegui calcular esse limite.\n')
+            continue
+        print('  Entendi:      f(x) =', r['entendido'])
+        if r['tipo']:
+            print('  Tipo:        ', r['tipo'])
+        if r.get('passos'):
+            print('  ---------------- PASSO A PASSO ----------------')
+            for linha in r['passos']:
+                print('  ' + linha)
+            print('  ------------------------------------------------')
+        if r['esquerda'] is not None:
+            print('  Pela esquerda:', r['esquerda'])
+            print('  Pela direita: ', r['direita'])
+        print('  LIMITE =', r['limite'])
+        if r['nota']:
+            print('  ' + r['nota'])
+        print()
+
+
+if __name__ == '__main__':
+    main()
+</script>
+<script type="text/plain" id="py-ponte">
+import json, ast
+import calculadora_limites as cl
+
+def calcular_json(funcao, tendencia):
+    try:
+        r = cl.calcular(funcao, tendencia)
+        r['ok'] = True
+        return json.dumps(r, ensure_ascii=False, default=str)
+    except ValueError as erro:
+        return json.dumps({'ok': False, 'erro': str(erro)}, ensure_ascii=False)
+    except Exception:
+        return json.dumps({'ok': False, 'erro': 'Não consegui calcular esse limite. Confira a função e a tendência.'}, ensure_ascii=False)
+
+NOMES_TEX = {'sen': 'sen', 'sin': 'sen', 'cos': 'cos', 'tg': 'tg', 'tan': 'tg', 'cotg': 'cotg', 'cot': 'cotg',
+             'sec': 'sec', 'cossec': 'cossec', 'csc': 'cossec', 'ln': 'ln', 'log': 'ln'}
+
+def _par(t):
+    return r'\left(' + t + r'\right)'
+
+def _soma(n):
+    return isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub))
+
+def _tex(n):
+    if isinstance(n, ast.Constant):
+        v = n.value
+        s = str(int(v)) if isinstance(v, float) and v.is_integer() and 'e' not in repr(v) else repr(v)
+        return s.replace('.', '{,}')
+    if isinstance(n, ast.Name):
+        return {'pi': r'\pi'}.get(n.id, n.id)
+    if isinstance(n, ast.UnaryOp):
+        d = _tex(n.operand)
+        if _soma(n.operand):
+            d = _par(d)
+        return ('-' if isinstance(n.op, ast.USub) else '+') + d
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
+        nome = n.func.id
+        a = ', '.join(_tex(x) for x in n.args)
+        if nome in ('raiz', 'sqrt'):
+            return r'\sqrt{' + a + '}'
+        if nome == 'cbrt':
+            return r'\sqrt[3]{' + a + '}'
+        if nome == 'abs':
+            return r'\left|' + a + r'\right|'
+        if nome == 'exp':
+            return 'e^{' + a + '}'
+        return r'\operatorname{' + NOMES_TEX.get(nome, nome) + '}' + _par(a)
+    if isinstance(n, ast.BinOp):
+        op = n.op
+        if isinstance(op, ast.Div):
+            return r'\dfrac{' + _tex(n.left) + '}{' + _tex(n.right) + '}'
+        e, d = _tex(n.left), _tex(n.right)
+        if isinstance(op, ast.Add):
+            return e + ' + ' + (_par(d) if d.startswith('-') else d)
+        if isinstance(op, ast.Sub):
+            return e + ' - ' + (_par(d) if _soma(n.right) or d.startswith('-') else d)
+        if isinstance(op, ast.Mult):
+            if _soma(n.left):
+                e = _par(e)
+            if _soma(n.right) or d.startswith('-'):
+                d = _par(d)
+            junto = isinstance(n.left, ast.Constant) and not d[:1].isdigit() and not d.startswith(r'\dfrac')
+            return e + (' ' if junto else r' \cdot ') + d
+        if isinstance(op, ast.Pow):
+            simples = isinstance(n.left, (ast.Constant, ast.Name)) or (
+                isinstance(n.left, ast.Call) and isinstance(n.left.func, ast.Name) and n.left.func.id in ('raiz', 'sqrt', 'cbrt', 'abs'))
+            if not simples:
+                e = _par(e)
+            return '{' + e + '}^{' + d.replace(r'\dfrac', r'\frac') + '}'
+    raise ValueError('formato')
+
+def _tex_texto(texto):
+    t, _ = cl.transformar(texto)
+    return _tex(ast.parse(t, mode='eval').body)
+
+def tela_json(funcao, tendencia, lado):
+    try:
+        f_tex = _tex_texto(funcao)
+        no = ast.parse(cl.transformar(funcao)[0], mode='eval').body
+        if _soma(no):
+            f_tex = _par(f_tex)
+    except ValueError as erro:
+        msg = str(erro) if str(erro) != 'formato' else 'Não consegui ler a função.'
+        return json.dumps({'ok': False, 'erro': msg}, ensure_ascii=False)
+    except Exception:
+        return json.dumps({'ok': False, 'erro': 'Não consegui ler a função. Confira os parênteses e os sinais.'}, ensure_ascii=False)
+    t = (tendencia or '').strip().replace(' ', '').replace('∞', 'oo').lower().replace('infinito', 'oo')
+    if t and t[-1] in '+-' and len(t) > 1 and t not in ('+oo', '-oo'):
+        lado, t = t[-1], t[:-1]
+    if t in ('oo', '+oo'):
+        a_tex, lado = r'+\infty', ''
+    elif t == '-oo':
+        a_tex, lado = r'-\infty', ''
+    elif not t:
+        a_tex = r'\square'
+    else:
+        try:
+            a_tex = _tex_texto(t).replace(r'\dfrac', r'\frac')
+        except Exception:
+            a_tex = r'\text{?}'
+    if lado in ('+', '-'):
+        a_tex = '{' + a_tex + '}^{' + lado + '}'
+    return json.dumps({'ok': True, 'tex': r'\lim_{x \to ' + a_tex + '} ' + f_tex}, ensure_ascii=False)
+</script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const CODIGO = $('py-code').textContent.replace(/^\n/, '');
+  let py = null;
+  let alvo = $('fx');
+
+  function status(txt, cls) {
+    $('status-text').textContent = txt;
+    $('status').className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function escolher(el) {
+    alvo = el;
+    $('fx').classList.toggle('ativo', el === $('fx'));
+    $('tend').classList.toggle('ativo', el === $('tend'));
+  }
+  $('fx').addEventListener('focus', () => escolher($('fx')));
+  $('tend').addEventListener('focus', () => escolher($('tend')));
+
+  let timer = null;
+  function atualizarTela() {
+    if (!py) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const tela = $('tela');
+      const f = $('fx').value;
+      if (!f.trim()) { tela.className = 'tela'; tela.textContent = ''; return; }
+      const r = JSON.parse(py.globals.get('tela_json')(f, $('tend').value, $('lado').value));
+      if (!r.ok) { tela.className = 'tela erro'; tela.textContent = r.erro; return; }
+      tela.className = 'tela';
+      if (window.katex) {
+        try { katex.render(r.tex, tela, { displayMode: true, throwOnError: true }); return; } catch (e) {}
+      }
+      tela.innerHTML = '';
+      const s = document.createElement('span');
+      s.className = 'cru';
+      s.textContent = 'lim x→' + $('tend').value + $('lado').value + '  ' + f;
+      tela.append(s);
+    }, 120);
+  }
+
+  const MODELOS = {
+    'raiz': ['raiz(', ')'], 'abs': ['abs(', ')'], 'sen': ['sen(', ')'], 'cos': ['cos(', ')'],
+    'tg': ['tg(', ')'], 'ln': ['ln(', ')'], 'exp': ['e^(', ')'], 'pi': ['pi', ''], 'x': ['x', '']
+  };
+
+  function inserir(antes, depois) {
+    const el = alvo;
+    const ini = el.selectionStart ?? el.value.length;
+    const fim = el.selectionEnd ?? el.value.length;
+    const sel = el.value.slice(ini, fim);
+    const anterior = el.value.slice(0, ini).slice(-1);
+    if (/[A-Za-z]/.test(antes[0] || '') && /[A-Za-z]/.test(anterior)) antes = '*' + antes;
+    el.setRangeText(antes + sel + depois, ini, fim, 'end');
+    const pos = ini + antes.length + sel.length;
+    el.setSelectionRange(pos, pos);
+  }
+
+  function tecla(k) {
+    const el = alvo;
+    if (k === 'oo') {
+      const t = $('tend');
+      const sinal = /^\s*[-−]\s*$/.test(t.value) ? '-' : '';
+      t.value = sinal + 'oo';
+      escolher(t);
+      t.setSelectionRange(t.value.length, t.value.length);
+    } else if (k === 'frac') {
+      const ini = el.selectionStart, fim = el.selectionEnd;
+      if (fim > ini) {
+        const sel = el.value.slice(ini, fim);
+        el.setRangeText('(' + sel + ')/()', ini, fim, 'end');
+        const pos = ini + sel.length + 4;
+        el.setSelectionRange(pos, pos);
+      } else inserir('(', ')/()');
+    } else if (k === 'back') {
+      const ini = el.selectionStart, fim = el.selectionEnd;
+      if (fim > ini) el.setRangeText('', ini, fim, 'end');
+      else if (ini > 0) { el.setRangeText('', ini - 1, ini, 'end'); }
+    } else if (k === 'limpa') {
+      el.value = '';
+    } else if (k === 'esq' || k === 'dir') {
+      const p = Math.max(0, Math.min(el.value.length, el.selectionStart + (k === 'esq' ? -1 : 1)));
+      el.setSelectionRange(p, p);
+    } else if (MODELOS[k]) {
+      inserir(MODELOS[k][0], MODELOS[k][1]);
+    } else {
+      inserir(k, '');
+    }
+    atualizarTela();
+  }
+
+  $('teclado').addEventListener('pointerdown', (e) => { if (e.target.closest('.tecla') && e.target.closest('#calc') === null) e.preventDefault(); });
+  $('teclado').addEventListener('click', (e) => {
+    const b = e.target.closest('.tecla');
+    if (!b || b.id === 'calc') return;
+    tecla(b.dataset.k);
+    if (window.matchMedia('(pointer: fine)').matches) alvo.focus();
+  });
+
+  function linhaForte(t) {
+    return /^(Passo \d|LIMITE|Corta|Dividindo|Juntando|Limite:|Simplificando|Fica )/.test(t.trim());
+  }
+
+  function mostrar(r, a, lado) {
+    const box = $('result');
+    box.innerHTML = '';
+    if (!r.ok) {
+      const p = document.createElement('p');
+      p.className = 'lados';
+      p.style.color = 'var(--bad)';
+      p.textContent = r.erro;
+      box.append(p);
+      return;
+    }
+    const fim = document.createElement('p');
+    fim.className = 'final';
+    fim.append(document.createTextNode('Limite = '));
+    const v = document.createElement('b');
+    v.textContent = r.limite;
+    fim.append(v);
+    box.append(fim);
+    if (r.passos && r.passos.length) {
+      const pre = document.createElement('div');
+      pre.className = 'passos';
+      r.passos.forEach((t) => {
+        const d = document.createElement('div');
+        d.className = linhaForte(t) ? 'forte' : '';
+        d.textContent = t;
+        pre.append(d);
+      });
+      box.append(pre);
+    }
+    if (r.esquerda !== null && r.esquerda !== undefined) {
+      const l = document.createElement('p');
+      l.className = 'lados';
+      l.textContent = 'Pela esquerda: ' + r.esquerda + '     Pela direita: ' + r.direita;
+      box.append(l);
+    }
+    if (r.nota) {
+      const n = document.createElement('p');
+      n.className = 'lados';
+      n.textContent = r.nota;
+      box.append(n);
+    }
+  }
+
+  function calcular() {
+    if (!py) return;
+    const f = $('fx').value;
+    let a = $('tend').value.trim();
+    let lado = $('lado').value;
+    if (!f.trim() || !a) {
+      mostrar({ ok: false, erro: !f.trim() ? 'Digite a função primeiro.' : 'Digite para onde o x tende.' }, a, lado);
+      return;
+    }
+    if (/^[+-]?(oo|∞|inf|infinito)$/i.test(a)) lado = '';
+    const tendencia = (lado && !/[+-]$/.test(a)) ? a + lado : a;
+    const btn = $('calc');
+    btn.disabled = true;
+    btn.textContent = 'Calculando…';
+    setTimeout(() => {
+      let r;
+      try { r = JSON.parse(py.globals.get('calcular_json')(f, tendencia)); }
+      catch (e) { r = { ok: false, erro: 'Não consegui calcular esse limite.' }; }
+      mostrar(r, a, lado);
+      btn.disabled = false;
+      btn.textContent = 'Calcular';
+    }, 30);
+  }
+
+  $('form').addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+  $('fx').addEventListener('input', atualizarTela);
+  $('tend').addEventListener('input', atualizarTela);
+  $('lado').addEventListener('change', atualizarTela);
+
+  async function iniciar() {
+    try {
+      py = await loadPyodide();
+      py.FS.writeFile('/home/pyodide/calculadora_limites.py', CODIGO);
+      py.runPython('import sys\nif "/home/pyodide" not in sys.path: sys.path.insert(0, "/home/pyodide")');
+      py.runPython($('py-ponte').textContent);
+      status('Pronto', 'pronto');
+      $('calc').disabled = false;
+      atualizarTela();
+      calcular();
+    } catch (e) {
+      py = null;
+      status('Não carregou. Confira a internet e recarregue.', 'erro');
+    }
+  }
+  if (typeof loadPyodide === 'function') iniciar();
+  else status('Sem internet: não consegui baixar o Python.', 'erro');
+})();
+</script>
+</body>
+</html>
