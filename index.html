@@ -7,15 +7,17 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <style>
 :root { --bg: #f5f6f8; --card: #ffffff; --campo: #f5f6f8; --ink: #1a2233; --muted: #5b6577; --line: #d4dae4;
-  --pen: #1f4fd1; --sobre-pen: #ffffff; --ok: #17784a; --warn: #b0560c; --bad: #b3261e;
+  --pen: #1f4fd1; --sobre-pen: #ffffff; --ok: #17784a; --warn: #9a4a08; --bad: #b3261e;
+  --ok-bg: #e7f5ee; --warn-bg: #fdf1e4; --bad-bg: #fbeaea;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --bg: #10131a; --card: #171b24; --campo: #10131a; --ink: #e6e9f0; --muted: #9aa3b5;
-  --line: #2c3444; --pen: #7ea2ff; --sobre-pen: #10131a; --ok: #5fd197; --warn: #f0a25a; --bad: #ff8a80; color-scheme: dark; } }
+  --line: #2c3444; --pen: #7ea2ff; --sobre-pen: #10131a; --ok: #5fd197; --warn: #f0a25a; --bad: #ff8a80;
+  --ok-bg: #12301f; --warn-bg: #352512; --bad-bg: #3a1a1a; color-scheme: dark; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; padding: 24px 16px 48px; }
 .calc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 
-.calc { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
+.calc { max-width: 620px; margin: 0 auto; display: grid; gap: 14px; }
 .topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
 .calc h1 { margin: 0; font-size: 22px; font-weight: 500; }
 .status { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
@@ -59,6 +61,30 @@ form { display: grid; gap: 10px; }
 .passos div { font: 0.88rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .passos .forte { color: var(--pen); font-weight: 500; }
 .lados { margin: 0; color: var(--muted); font-size: 0.92rem; white-space: pre-wrap; }
+.res-tex { font-size: 1.35rem; overflow-x: auto; padding: 6px 0; }
+.res-tex .katex-display { margin: 0.4em 0; }
+.aviso { border-radius: 8px; padding: 12px 16px; font-size: 0.97rem; }
+.aviso.ok { background: var(--ok-bg); color: var(--ok); }
+.aviso.inf { background: var(--warn-bg); color: var(--warn); }
+.aviso.nao { background: var(--bad-bg); color: var(--bad); }
+.laterais { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 480px) { .laterais { grid-template-columns: minmax(0, 1fr); } }
+.laterais h3 { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.laterais .katex-display { margin: 0.3em 0; }
+.laterais > div { overflow-x: auto; }
+.secao { margin: 8px 0 0; font-size: 1.25rem; font-weight: 600; }
+#grafico { width: 100%; height: 340px; }
+.sem-grafico { color: var(--muted); font-size: 0.9rem; margin: 0; }
+details.bloco { border: 1px solid var(--line); border-radius: 8px; }
+details.bloco > summary { cursor: pointer; padding: 10px 14px; font-size: 0.95rem; font-weight: 500; }
+details.bloco[open] > summary { border-bottom: 1px solid var(--line); }
+details.bloco > .passos { border: 0; border-radius: 0 0 8px 8px; }
+.calc > *, #result > *, details.bloco > * { min-width: 0; }
+.tabela-wrap { overflow-x: auto; padding: 8px 10px 12px; }
+.tabela-wrap table { border-collapse: collapse; width: 100%; font: 0.86rem var(--mono); }
+.tabela-wrap th { text-align: left; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tabela-wrap td { padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tabela-wrap tr:last-child td { border-bottom: 0; }
 </style>
 </head>
 <body>
@@ -2407,18 +2433,205 @@ if __name__ == '__main__':
     main()
 </script>
 <script type="text/plain" id="py-ponte">
-import json, ast
+import json, ast, math
+from decimal import Decimal as D, localcontext
 import calculadora_limites as cl
 
 def calcular_json(funcao, tendencia):
     try:
         r = cl.calcular(funcao, tendencia)
         r['ok'] = True
-        return json.dumps(r, ensure_ascii=False, default=str)
     except ValueError as erro:
         return json.dumps({'ok': False, 'erro': str(erro)}, ensure_ascii=False)
     except Exception:
         return json.dumps({'ok': False, 'erro': 'Não consegui calcular esse limite. Confira a função e a tendência.'}, ensure_ascii=False)
+    try:
+        base, lado, _ = _a_base(tendencia)
+        r['lado'] = lado
+        r['tex'] = json.loads(tela_json(funcao, tendencia, ''))['tex'] + _igual(r['limite'])
+        if r.get('esquerda') is not None:
+            r['tex_esq'] = r'\lim_{x \to {' + base + r'}^{-}} f(x)' + _igual(r['esquerda'])
+            r['tex_dir'] = r'\lim_{x \to {' + base + r'}^{+}} f(x)' + _igual(r['direita'])
+    except Exception:
+        pass
+    try:
+        r['grafico'] = _grafico(funcao, tendencia, r)
+    except Exception:
+        r['grafico'] = None
+    try:
+        r['tabela'] = _tabela(funcao, tendencia)
+    except Exception:
+        r['tabela'] = None
+    return json.dumps(r, ensure_ascii=False, default=str)
+
+
+def _igual(txt):
+    v = valor_tex(txt)
+    return (' ' if v.startswith(r'\approx') else ' = ') + v
+
+
+def valor_tex(txt):
+    txt = (txt or '').strip()
+    if txt.startswith('∄'):
+        return r'\nexists'
+    if txt in ('+∞', '∞'):
+        return r'+\infty'
+    if txt == '-∞':
+        return r'-\infty'
+    if txt.startswith('≈'):
+        return r'\approx ' + txt[1:].strip().replace(',', '{,}')
+    try:
+        return _tex_texto(txt.replace('·', '*'))
+    except Exception:
+        return r'\text{' + txt + '}'
+
+
+def _num(txt):
+    # texto do limite (2/3, π/2, ≈ 1,18...) -> número para o gráfico
+    if not txt or txt.startswith('∄') or '∞' in txt:
+        return None
+    try:
+        f, _ = cl.ler_funcao(txt.replace('≈', '').strip())
+        v = float(f(0))
+        return v if math.isfinite(v) else None
+    except Exception:
+        return None
+
+
+def _texto_ponto(t):
+    return t.replace('pi', 'π').replace('raiz', '√').replace('*', '·')
+
+
+def _amostra(f, xs):
+    # e e π com 30 dígitos deixam o desenho rápido (com 1000 dígitos e^x fica lento)
+    orig = dict(cl.NOMES_PERMITIDOS)
+    cl.NOMES_PERMITIDOS['e'] = +orig['e']
+    cl.NOMES_PERMITIDOS['pi'] = +orig['pi']
+    try:
+        valores = [cl.avaliar(f, x) for x in xs]
+    finally:
+        cl.NOMES_PERMITIDOS.update(orig)
+    ys = []
+    for v in valores:
+        try:
+            fv = float(v) if v is not None else None
+        except Exception:
+            fv = None
+        if fv is not None and not math.isfinite(fv):
+            fv = None
+        ys.append(fv)
+    return ys
+
+
+def _comportado(ys):
+    # a janela é boa se os valores não explodem demais (senão o gráfico vira uma reta)
+    fin = sorted(y for y in ys if y is not None)
+    if len(fin) < len(ys) * 0.3:
+        return True
+    p10, p50, p90 = fin[int(0.1 * (len(fin) - 1))], fin[len(fin) // 2], fin[int(0.9 * (len(fin) - 1))]
+    return (p90 - p10) <= 1e2 * (1 + abs(p50))
+
+
+def _grafico(funcao, tendencia, r):
+    f, _ = cl.ler_funcao(funcao)
+    a, lado = cl.ler_tendencia(tendencia)
+    N = 400
+    with localcontext() as ctx:
+        ctx.prec = 30
+        if a in ('oo', '-oo'):
+            s = 1 if a == 'oo' else -1
+            larguras = ['50', '20', '10', '5']
+        else:
+            larguras = ['2', '1', '0.5', '0.2', '0.1', '0.05', '0.02', '0.01', '0.005', '0.002', '0.001']
+        for w in larguras:
+            w = D(w)
+            if a in ('oo', '-oo'):
+                ini = w / 100
+                xs = [s * (ini + (w - ini) * i / N) for i in range(N + 1)]
+                if s < 0:
+                    xs.reverse()
+            else:
+                xs = [a - w + 2 * w * i / N for i in range(N + 1)]
+            ys = _amostra(f, xs)
+            if _comportado(ys):
+                break
+    L, Le, Ld = _num(r.get('limite')), _num(r.get('esquerda')), _num(r.get('direita'))
+    if lado == '-':
+        Le = L
+    elif lado == '+':
+        Ld = L
+    refs = [v for v in (L, Le, Ld) if v is not None]
+    fin = sorted(y for y in ys if y is not None)
+    if fin:
+        lo, hi = fin[int(0.1 * (len(fin) - 1))], fin[int(0.9 * (len(fin) - 1))]
+    else:
+        lo = hi = refs[0] if refs else 0.0
+    for v in refs:
+        lo, hi = min(lo, v), max(hi, v)
+    span = hi - lo
+    if span < 1e-9:
+        span = max(1.0, abs(hi))
+    lo, hi = lo - 0.3 * span, hi + 0.3 * span
+    H = hi - lo
+    X, Y, ant = [], [], None
+    for x, y in zip(xs, ys):
+        if y is not None and (y < lo - H or y > hi + H):
+            y = None
+        if y is not None and ant is not None and abs(y - ant) > H:
+            X.append(float(x))
+            Y.append(None)
+        X.append(float(x))
+        Y.append(y)
+        ant = y
+    base = tendencia.strip()
+    if lado and base[-1:] in '+-':
+        base = base[:-1]
+    return {'x': X, 'y': Y, 'xr': [float(xs[0]), float(xs[-1])], 'yr': [lo, hi],
+            'a': None if a in ('oo', '-oo') else float(a), 'a_txt': _texto_ponto(base),
+            'L': L, 'Le': Le, 'Ld': Ld, 'L_txt': r.get('limite')}
+
+
+def _fmt(v):
+    if v is None:
+        return 'não existe'
+    if v.is_infinite():
+        return '+∞' if v > 0 else '-∞'
+    av = abs(v)
+    if av != 0 and (av >= D('1e9') or av < D('1e-6')):
+        t = '{:.4E}'.format(v)
+    else:
+        t = '{:.6f}'.format(v)
+    return t.replace('.', ',')
+
+
+def _fmt_x(x):
+    t = '{:.7f}'.format(x).rstrip('0').rstrip('.')
+    return t.replace('.', ',')
+
+
+def _tabela(funcao, tendencia):
+    f, _ = cl.ler_funcao(funcao)
+    a, lado = cl.ler_tendencia(tendencia)
+    linhas = []
+    with localcontext() as ctx:
+        ctx.prec = 60
+        if a in ('oo', '-oo'):
+            s = 1 if a == 'oo' else -1
+            for k in range(1, 7):
+                x = s * D(10) ** k
+                linhas.append([('-' if s < 0 else '') + '10^%d' % k, _fmt(cl.avaliar(f, x))])
+            return {'cols': ['x', 'f(x)'], 'linhas': linhas}
+        lados = [lado] if lado else ['-', '+']
+        cols = []
+        for l in lados:
+            cols += ['x ' + ('(pela esquerda)' if l == '-' else '(pela direita)'), 'f(x)']
+        for h in ('0.1', '0.01', '0.001', '0.0001', '0.00001'):
+            linha = []
+            for l in lados:
+                x = a - D(h) if l == '-' else a + D(h)
+                linha += [_fmt_x(x), _fmt(cl.avaliar(f, x))]
+            linhas.append(linha)
+    return {'cols': cols, 'linhas': linhas}
 
 NOMES_TEX = {'sen': 'sen', 'sin': 'sen', 'cos': 'cos', 'tg': 'tg', 'tan': 'tg', 'cotg': 'cotg', 'cot': 'cotg',
              'sec': 'sec', 'cossec': 'cossec', 'csc': 'cossec', 'ln': 'ln', 'log': 'ln'}
@@ -2492,25 +2705,29 @@ def tela_json(funcao, tendencia, lado):
         return json.dumps({'ok': False, 'erro': msg}, ensure_ascii=False)
     except Exception:
         return json.dumps({'ok': False, 'erro': 'Não consegui ler a função. Confira os parênteses e os sinais.'}, ensure_ascii=False)
+    a_tex, lado, _ = _a_base(tendencia, lado)
+    if lado in ('+', '-'):
+        a_tex = '{' + a_tex + '}^{' + lado + '}'
+    return json.dumps({'ok': True, 'tex': r'\lim_{x \to ' + a_tex + '} ' + f_tex}, ensure_ascii=False)
+
+
+def _a_base(tendencia, lado=''):
     t = (tendencia or '').strip().replace(' ', '').replace('∞', 'oo').lower().replace('infinito', 'oo')
     if t and t[-1] in '+-' and len(t) > 1 and t not in ('+oo', '-oo'):
         lado, t = t[-1], t[:-1]
     if t in ('oo', '+oo'):
-        a_tex, lado = r'+\infty', ''
-    elif t == '-oo':
-        a_tex, lado = r'-\infty', ''
-    elif not t:
-        a_tex = r'\square'
-    else:
-        try:
-            a_tex = _tex_texto(t).replace(r'\dfrac', r'\frac')
-        except Exception:
-            a_tex = r'\text{?}'
-    if lado in ('+', '-'):
-        a_tex = '{' + a_tex + '}^{' + lado + '}'
-    return json.dumps({'ok': True, 'tex': r'\lim_{x \to ' + a_tex + '} ' + f_tex}, ensure_ascii=False)
+        return r'+\infty', '', True
+    if t == '-oo':
+        return r'-\infty', '', True
+    if not t:
+        return r'\square', lado, False
+    try:
+        return _tex_texto(t).replace(r'\dfrac', r'\frac'), lado, False
+    except Exception:
+        return r'\text{?}', lado, False
 </script>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.35.2/plotly-basic.min.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
 (function () {
@@ -2616,46 +2833,133 @@ def tela_json(funcao, tendencia, lado):
     return /^(Passo \d|LIMITE|Corta|Dividindo|Juntando|Limite:|Simplificando|Fica )/.test(t.trim());
   }
 
+  function katexEm(el, tex, reserva) {
+    if (window.katex && tex) {
+      try { katex.render(tex, el, { displayMode: true, throwOnError: true }); return; } catch (e) {}
+    }
+    el.textContent = reserva;
+  }
+
+  function cor(nome) {
+    return getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+  }
+
+  function desenharGrafico(el, g) {
+    if (!window.Plotly || !g) {
+      el.outerHTML = '<p class="sem-grafico">Não consegui desenhar o gráfico.</p>';
+      return;
+    }
+    const pen = cor('--pen'), bad = cor('--bad'), muted = cor('--muted'), line = cor('--line'), card = cor('--card');
+    const traces = [{
+      x: g.x, y: g.y, mode: 'lines', connectgaps: false, line: { color: pen, width: 3 },
+      hovertemplate: 'x = %{x:.4f}<br>f(x) = %{y:.4f}<extra></extra>'
+    }];
+    const px = [], py_ = [];
+    if (g.a !== null) {
+      if (g.L !== null) { px.push(g.a); py_.push(g.L); }
+      else {
+        if (g.Le !== null) { px.push(g.a); py_.push(g.Le); }
+        if (g.Ld !== null) { px.push(g.a); py_.push(g.Ld); }
+      }
+    }
+    if (px.length) traces.push({ x: px, y: py_, mode: 'markers', hoverinfo: 'skip',
+      marker: { size: 13, color: card, line: { color: bad, width: 3 } } });
+    const shapes = [], ann = [];
+    if (g.a !== null) {
+      shapes.push({ type: 'line', x0: g.a, x1: g.a, yref: 'paper', y0: 0, y1: 1, line: { color: muted, dash: 'dash', width: 2 } });
+      ann.push({ x: g.a, y: 1, yref: 'paper', text: 'x = ' + g.a_txt, showarrow: false, xanchor: 'left', yanchor: 'top', xshift: 4, font: { size: 11, color: muted } });
+    }
+    if (g.L !== null) {
+      shapes.push({ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: g.L, y1: g.L, line: { color: bad, dash: 'dot', width: 2 } });
+      ann.push({ xref: 'paper', x: 1, y: g.L, text: 'L = ' + g.L_txt, showarrow: false, xanchor: 'right', yanchor: 'bottom', font: { size: 11, color: bad } });
+    }
+    const eixo = (titulo, faixa) => ({ title: { text: titulo }, range: faixa, gridcolor: line, zerolinecolor: line, linecolor: line, tickfont: { color: muted } });
+    Plotly.react(el, traces, {
+      height: 340, margin: { l: 50, r: 16, t: 16, b: 44 }, showlegend: false,
+      paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: muted, family: 'Segoe UI, system-ui, sans-serif' },
+      xaxis: eixo('x', g.xr), yaxis: eixo('f(x)', g.yr), shapes: shapes, annotations: ann
+    }, { responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d'] });
+  }
+
+  function aviso(r) {
+    const lim = r.limite || '';
+    const umLado = r.lado ? 'lateral ' : '';
+    if (lim.startsWith('∄')) {
+      let motivo = (r.nota || '').replace(/, então o limite não existe\.?$/, '.');
+      if (motivo) motivo = ': ' + motivo.charAt(0).toLowerCase() + motivo.slice(1);
+      return ['nao', 'O limite ' + umLado + 'não existe' + (motivo || '.')];
+    }
+    if (lim === '+∞') return ['inf', 'O limite ' + umLado + 'é infinito (+∞): f(x) cresce sem parar.'];
+    if (lim === '-∞') return ['inf', 'O limite ' + umLado + 'é infinito (−∞): f(x) decresce sem parar.'];
+    return ['ok', 'O limite ' + umLado + 'existe.'];
+  }
+
+  function el(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+
   function mostrar(r, a, lado) {
     const box = $('result');
     box.innerHTML = '';
     if (!r.ok) {
-      const p = document.createElement('p');
-      p.className = 'lados';
-      p.style.color = 'var(--bad)';
-      p.textContent = r.erro;
+      const p = el('p', 'aviso nao', r.erro);
       box.append(p);
       return;
     }
-    const fim = document.createElement('p');
-    fim.className = 'final';
-    fim.append(document.createTextNode('Limite = '));
-    const v = document.createElement('b');
-    v.textContent = r.limite;
-    fim.append(v);
-    box.append(fim);
-    if (r.passos && r.passos.length) {
-      const pre = document.createElement('div');
-      pre.className = 'passos';
-      r.passos.forEach((t) => {
-        const d = document.createElement('div');
-        d.className = linhaForte(t) ? 'forte' : '';
-        d.textContent = t;
-        pre.append(d);
-      });
-      box.append(pre);
-    }
+    const topo = el('div', 'res-tex');
+    box.append(topo);
+    katexEm(topo, r.tex, 'Limite = ' + r.limite);
+
+    const [tipo, texto] = aviso(r);
+    box.append(el('div', 'aviso ' + tipo, texto));
+
     if (r.esquerda !== null && r.esquerda !== undefined) {
-      const l = document.createElement('p');
-      l.className = 'lados';
-      l.textContent = 'Pela esquerda: ' + r.esquerda + '     Pela direita: ' + r.direita;
-      box.append(l);
+      const lat = el('div', 'laterais');
+      [['Pela esquerda', r.tex_esq, r.esquerda], ['Pela direita', r.tex_dir, r.direita]].forEach(([nome, tex, val]) => {
+        const c = el('div');
+        c.append(el('h3', '', nome));
+        const k = el('div');
+        c.append(k);
+        katexEm(k, tex, val);
+        lat.append(c);
+      });
+      box.append(lat);
     }
-    if (r.nota) {
-      const n = document.createElement('p');
-      n.className = 'lados';
-      n.textContent = r.nota;
-      box.append(n);
+
+    box.append(el('h2', 'secao', 'Gráfico'));
+    const g = el('div');
+    g.id = 'grafico';
+    box.append(g);
+    desenharGrafico(g, r.grafico);
+
+    if (r.passos && r.passos.length) {
+      const d = el('details', 'bloco');
+      d.open = true;
+      d.append(el('summary', '', 'Passo a passo'));
+      const pre = el('div', 'passos');
+      r.passos.forEach((t) => pre.append(el('div', linhaForte(t) ? 'forte' : '', t)));
+      d.append(pre);
+      box.append(d);
+    }
+
+    if (r.tabela) {
+      const d = el('details', 'bloco');
+      d.append(el('summary', '', 'Conferência numérica (tabela de valores)'));
+      const w = el('div', 'tabela-wrap');
+      const t = el('table');
+      const th = el('tr');
+      r.tabela.cols.forEach((c) => th.append(el('th', '', c)));
+      const thead = el('thead'); thead.append(th); t.append(thead);
+      const tb = el('tbody');
+      r.tabela.linhas.forEach((l) => { const tr = el('tr'); l.forEach((c) => tr.append(el('td', '', c))); tb.append(tr); });
+      t.append(tb);
+      w.append(t);
+      d.append(w);
+      box.append(d);
     }
   }
 
