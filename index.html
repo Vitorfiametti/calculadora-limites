@@ -720,6 +720,10 @@ def fatorar(P, a, var='x'):
             linhas.append('= %s(%s)   (coloca o %s em evidência)' % (var, Q.texto(), var))
             return Q, linhas
         coefs = [(k, P.c[k]) for k in sorted(P.c, reverse=True) if k >= 1]
+        if len(coefs) == 1:
+            # já é c(x^n - a^n): fatora direto, sem tirar e somar
+            linhas.append('= %s(%s)   (x^n - a^n = (x - a)(x^(n-1) + ... + a^(n-1)))' % (X, Q.texto()))
+            return Q, linhas
         # 1) cria os (x^k - a^k): tira e soma para aparecer o (x - a)
         pedacos = []
         for i, (k, c) in enumerate(coefs):
@@ -1157,6 +1161,172 @@ def raiz_exata_txt(v):
     if n >= 0 and _isq(n) ** 2 == n and _isq(d) ** 2 == d:
         return num_txt(F(_isq(n), _isq(d))), True
     return '√%s' % num_txt(v), False
+
+
+
+# ------------- conjugado no formato do caderno: (a - b)(a + b) = a² - b² -------------
+
+def termo_conj(no):
+    """Um termo de a ± b: polinômio, ou c·√(polinômio)."""
+    def eh_raiz(n):
+        return isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ('raiz', 'sqrt') and len(n.args) == 1
+    if eh_raiz(no):
+        r = para_fracpoli(no.args[0])
+        if r.tem_fracao():
+            raise NaoSei()
+        return ('raiz', F(1), r.n)
+    if isinstance(no, ast.BinOp) and isinstance(no.op, ast.Mult):
+        for k, rz in ((no.left, no.right), (no.right, no.left)):
+            if eh_raiz(rz):
+                c = numero_do_no(k)
+                r = para_fracpoli(rz.args[0])
+                if r.tem_fracao():
+                    raise NaoSei()
+                return ('raiz', c, r.n)
+    r = para_fracpoli(no)
+    if r.tem_fracao():
+        raise NaoSei()
+    return ('poli', r.n)
+
+
+def quadrado_termo(t):
+    return t[1].pot(2) if t[0] == 'poli' else t[2] * Poli.cte(t[1] ** 2)
+
+
+def quadrado_txt(no, t):
+    txt = mostrar(no)
+    if t[0] == 'poli' and re.fullmatch(r'-?[\w.]+', txt):
+        return txt + '²'
+    return '(' + txt + ')²'
+
+
+def passos_conjugado(no_cima, no_baixo, a, a_txt):
+    """Conjugado como no caderno: multiplica pelo conjugado, faz a² - b², fatora, corta e substitui."""
+    def com_raiz(n):
+        return any(isinstance(m, ast.Call) and isinstance(m.func, ast.Name) and m.func.id in ('raiz', 'sqrt') for m in ast.walk(n))
+    if com_raiz(no_cima) == com_raiz(no_baixo):
+        raise NaoSei()
+    lado = 'cima' if com_raiz(no_cima) else 'baixo'
+    soma, outro = (no_cima, no_baixo) if lado == 'cima' else (no_baixo, no_cima)
+    if not (isinstance(soma, ast.BinOp) and isinstance(soma.op, (ast.Add, ast.Sub))):
+        raise NaoSei()
+    ta, tb = termo_conj(soma.left), termo_conj(soma.right)
+    if 'raiz' not in (ta[0], tb[0]):
+        raise NaoSei()
+    r_outro = para_fracpoli(outro)
+    if r_outro.tem_fracao():
+        raise NaoSei()
+    P_outro = r_outro.n
+    # o conjugado: mesmo a, sinal do meio trocado
+    conj = ast.BinOp(left=soma.left, op=ast.Add() if isinstance(soma.op, ast.Sub) else ast.Sub(), right=soma.right)
+    f_conj = funcao_do_no(conj)
+    a_dec = D(F(a).numerator) / D(F(a).denominator)
+    v_soma = avaliar(funcao_do_no(soma), a_dec)
+    if v_soma is None or abs(v_soma) > D('1e-40'):
+        raise NaoSei()
+    A2, B2 = quadrado_termo(ta), quadrado_termo(tb)
+    prod = A2 - B2                       # (a - b)(a + b) = a² - b²
+    if isinstance(soma.op, ast.Add):
+        pass                             # (a + b)(a - b) = a² - b² também
+    s_txt, c_txt, o_txt = mostrar(soma), mostrar(conj), mostrar(outro)
+    o_par = entre_parenteses(o_txt)
+    linhas = ['Multiplica em cima e embaixo pelo conjugado (%s):' % c_txt]
+    b2_txt = B2.texto()
+    expandido = '%s - %s' % (A2.texto(), b2_txt if len(B2.c) <= 1 and (not B2.c or list(B2.c.values())[0] > 0) else '(%s)' % b2_txt)
+    conta = '(%s)(%s) = %s - %s = %s' % (s_txt, c_txt, quadrado_txt(soma.left, ta), quadrado_txt(soma.right, tb), expandido)
+    if expandido.replace(' ', '') != prod.texto().replace(' ', ''):
+        conta += ' = %s' % prod.texto()
+    if lado == 'baixo':
+        linhas.append('  %s·(%s) / [(%s)(%s)]' % (o_par, c_txt, s_txt, c_txt))
+        linhas.append('• Embaixo: ' + conta)
+        linhas.append('  Fica:  %s·(%s) / %s' % (o_par, c_txt, entre_parenteses(prod.texto())))
+        N, Dn = P_outro, prod
+    else:
+        linhas.append('  [(%s)(%s)] / [%s·(%s)]' % (s_txt, c_txt, o_par, c_txt))
+        linhas.append('• Em cima: ' + conta)
+        linhas.append('  Fica:  %s / [%s·(%s)]' % (entre_parenteses(prod.texto()), o_par, c_txt))
+        N, Dn = prod, P_outro
+    X = fator_txt(a)
+
+    def e_um(P):
+        return P.e_constante() and P.valor(0) == 1
+
+    def frente(P):
+        if P.e_constante():
+            c = P.valor(0)
+            return '' if c == 1 else '-' if c == -1 else num_txt(c) + '·'
+        return entre_parenteses(P.texto()) + '·'
+
+    def corta_txt(N, Dn):
+        if lado == 'baixo':
+            t = '%s(%s)' % (frente(N), c_txt)
+            return t if e_um(Dn) else t + ' / ' + entre_parenteses(Dn.texto())
+        den = '(%s)' % c_txt if e_um(Dn) else '[%s(%s)]' % (frente(Dn), c_txt)
+        return '%s / %s' % (entre_parenteses(N.texto()), den)
+
+    if N.c and (N == Dn or N == -Dn):
+        k = 1 if N == Dn else -1
+        if k == 1:
+            linhas.append('Em cima e embaixo ficou o mesmo %s: corta.' % entre_parenteses(N.texto()))
+        else:
+            linhas.append('Em cima ficou %s = -%s, o mesmo de baixo com sinal trocado: corta e sobra -1.' % (
+                N.texto(), entre_parenteses(Dn.texto())))
+        N, Dn = Poli.cte(k), Poli.cte(1)
+        linhas.append('Fica:  ' + corta_txt(N, Dn))
+    rodada = 0
+    while N.valor(a) == 0 and Dn.valor(a) == 0:
+        rodada += 1
+        if rodada > 8:
+            raise NaoSei()
+        Qn, ln_ = fatorar(N, a)
+        Qd, ld = fatorar(Dn, a)
+        for P, ls in ((N, ln_), (Dn, ld)):
+            if any('já está pronto' in l for l in ls):
+                continue
+            linhas.append('• %s' % P.texto())
+            linhas += ['    ' + l for l in ls]
+        N, Dn = Qn, Qd
+        linhas.append('Corta o %s:  %s' % (X, corta_txt(N, Dn)))
+    vd = Dn.valor(a)
+    if vd == 0:
+        raise NaoSei()
+    vn = N.valor(a)
+    vc = f_conj(a_dec)
+    if vc == 0:
+        raise NaoSei()
+    vn_d = D(vn.numerator) / D(vn.denominator)
+    vd_d = D(vd.numerator) / D(vd.denominator)
+    a_sub = '(%s)' % a_txt if F(a) < 0 else a_txt
+    c_sub = substituir_txt(conj, a_txt)
+    vc_txt = escrever(('numero', vc))
+    if lado == 'baixo':
+        total = vn_d * vc / vd_d
+        esq, dir_ = [], []
+        if not e_um(N):
+            esq.append('(%s)' % N.substituido(a_sub))
+            dir_.append('(%s)' % num_txt(vn))
+        esq.append('(%s)' % c_sub)
+        dir_.append('(%s)' % vc_txt)
+        esq_t, dir_t = ''.join(esq), ''.join(dir_)
+        if not e_um(Dn):
+            esq_t += ' / (%s)' % Dn.substituido(a_sub)
+            dir_t += '/(%s)' % num_txt(vd)
+    else:
+        total = vn_d / (vd_d * vc)
+        n_s = N.substituido(a_sub) if N.e_constante() else '(%s)' % N.substituido(a_sub)
+        if e_um(Dn):
+            esq_t = '%s / (%s)' % (n_s, c_sub)
+            dir_t = '%s / %s' % (num_txt(vn), vc_txt)
+        else:
+            esq_t = '%s / [(%s)(%s)]' % (n_s, Dn.substituido(a_sub), c_sub)
+            dir_t = '%s / [(%s)(%s)]' % (num_txt(vn), num_txt(vd), vc_txt)
+    final = escrever(('numero', total))
+    meio = dir_t.strip('()') if dir_t.count('(') == 1 and dir_t.startswith('(') and dir_t.endswith(')') else dir_t
+    if meio.replace(' ', '') == final.replace(' ', ''):
+        linhas.append('Substitui x = %s:  %s = %s' % (a_txt, esq_t, final))
+    else:
+        linhas.append('Substitui x = %s:  %s = %s = %s' % (a_txt, esq_t, dir_t, final))
+    return linhas, ('numero', total)
 
 
 def passos_raiz(no_cima, no_baixo, a, a_txt):
@@ -2241,6 +2411,7 @@ def montar_passos(funcao, tendencia, f, a, lado, resposta):
     tentativas = []
     if a_exato is not None:
         tentativas.append('poli')
+        tentativas.append('conj')
         tentativas.append('raiz')
     tentativas.append('u')
     if a == 0:
@@ -2274,6 +2445,9 @@ def montar_passos(funcao, tendencia, f, a, lado, resposta):
                     if res_txt == limite and limite.startswith('≈'):
                         resposta['limite'] = num_txt(res[1])
                         limite = res_txt
+            elif tipo_passo == 'conj':
+                passos, res = passos_conjugado(cima, baixo, a_exato, a_txt)
+                res_txt = escrever(res)
             elif tipo_passo == 'raiz':
                 passos, res = passos_raiz(cima, baixo, a_exato, a_txt)
                 res_txt = escrever(res)
